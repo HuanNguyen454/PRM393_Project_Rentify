@@ -2,15 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../auth/view_models/auth_view_model.dart';
+import '../../auth/providers/auth_provider.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final authState = ref.watch(authViewModelProvider);
-    final session = authState.hasValue ? authState.value : null;
+    // TODO: Restore session binding when auth view model is available.
+    // final authState = ref.watch(authViewModelProvider);
+    // final session = authState.hasValue ? authState.value : null;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Ho so ca nhan')),
@@ -20,14 +21,9 @@ class ProfileScreen extends ConsumerWidget {
           Card(
             child: ListTile(
               leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-              title: Text(
-                session?.fullName.isNotEmpty == true
-                    ? session!.fullName
-                    : 'Nguoi dung Rentify',
-              ),
-              subtitle: Text(
-                session?.email ??
-                    'Thong tin profile se doc tu API khi co endpoint.',
+              title: const Text('Nguoi dung Rentify'),
+              subtitle: const Text(
+                'Thong tin profile se doc tu API khi co endpoint.',
               ),
             ),
           ),
@@ -43,7 +39,7 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: () async {
-              await ref.read(authViewModelProvider.notifier).logout();
+              await ref.read(authProvider.notifier).logout();
               if (context.mounted) context.go('/login');
             },
             icon: const Icon(Icons.logout),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/views/login_screen.dart';
 import '../../features/auth/views/register_screen.dart';
 import '../../features/auth/views/reset_password_screen.dart';
@@ -22,10 +23,14 @@ import '../../features/tenants/views/tenants_screen.dart';
 import '../../shared/layout/app_shell.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final authState = ref.watch(authProvider);
+
   return GoRouter(
     initialLocation: '/login',
+    // initialLocation: '/app/dashboard', // Dashboard testing shortcut.
     routes: [
       GoRoute(path: '/', redirect: (_, _) => '/login'),
+      // GoRoute(path: '/', redirect: (_, _) => '/app/dashboard'),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(
@@ -117,6 +122,27 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
     ],
+    redirect: (context, state) {
+      final isAuthRoute =
+          state.uri.path == '/login' ||
+          state.uri.path == '/register' ||
+          state.uri.path == '/reset-password';
+      final isAppRoute = state.uri.path.startsWith('/app');
+      final session = authState.hasValue ? authState.value : null;
+      final isLoggedIn = session?.accessToken.isNotEmpty == true;
+
+      if (authState.isLoading) return null;
+
+      if (isLoggedIn && isAuthRoute) {
+        return '/app/dashboard';
+      }
+
+      if (!isLoggedIn && isAppRoute) {
+        return '/login';
+      }
+
+      return null;
+    },
     errorBuilder: (context, state) => Scaffold(
       appBar: AppBar(title: const Text('Khong tim thay')),
       body: Center(child: Text(state.error.toString())),

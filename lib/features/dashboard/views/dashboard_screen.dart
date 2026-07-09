@@ -1,120 +1,187 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../shared/widgets/async_value_view.dart';
-import '../view_models/dashboard_view_model.dart';
+import '../providers/dashboard_provider.dart';
+import '../view_models/dashboard_models.dart';
+import '../widgets/dashboard_error_view.dart';
+import '../widgets/dashboard_summary_card.dart';
+import '../widgets/occupancy_card.dart';
+import '../widgets/payment_status_card.dart';
+import '../widgets/quick_action_card.dart';
+import '../widgets/revenue_overview_card.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dashboard = ref.watch(dashboardProvider);
+    final dashboardAsync = ref.watch(dashboardProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Dashboard')),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(dashboardProvider.future),
-        child: AsyncValueView<Map<String, dynamic>>(
-          value: dashboard,
-          data: (data) {
-            final roomStats = _asMap(data['roomStats']);
-            final financialStats = _asMap(data['financialStats']);
-            final recentInvoices = _asList(data['recentInvoices']);
-            final expiringContracts = _asList(data['expiringContracts']);
+    return SafeArea(
+      child: dashboardAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) {
+          return DashboardErrorView(
+            message: error.toString(),
+            onRetry: () => ref.invalidate(dashboardProvider),
+          );
+        },
+        data: (dashboard) {
+          return _DashboardContent(
+            dashboard: dashboard,
+            onRefresh: () => ref.invalidate(dashboardProvider),
+          );
+        },
+      ),
+    );
+  }
+}
 
-            return ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    _MetricCard(
-                      label: 'Tong phong',
-                      value: '${roomStats['totalRooms'] ?? 0}',
-                    ),
-                    _MetricCard(
-                      label: 'Dang thue',
-                      value: '${roomStats['occupiedRooms'] ?? 0}',
-                    ),
-                    _MetricCard(
-                      label: 'Doanh thu thang',
-                      value: '${financialStats['monthlyRevenue'] ?? 0}',
-                    ),
-                    _MetricCard(
-                      label: 'Chua thu',
-                      value: '${financialStats['unpaidAmount'] ?? 0}',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'Hoa don gan day',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                for (final invoice in recentInvoices.take(5))
-                  ListTile(
-                    title: Text('${invoice['roomName'] ?? 'Phong'}'),
-                    subtitle: Text('${invoice['propertyName'] ?? ''}'),
-                    trailing: Text('${invoice['status'] ?? ''}'),
-                  ),
-                const SizedBox(height: 16),
-                Text(
-                  'Hop dong sap het han',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                for (final contract in expiringContracts.take(5))
-                  ListTile(
-                    title: Text('${contract['tenantName'] ?? 'Khach thue'}'),
-                    subtitle: Text('${contract['roomName'] ?? ''}'),
-                    trailing: Text('${contract['daysRemaining'] ?? ''} ngay'),
-                  ),
-              ],
-            );
-          },
-        ),
+class _DashboardContent extends StatelessWidget {
+  const _DashboardContent({required this.dashboard, required this.onRefresh});
+
+  final DashboardModel dashboard;
+  final VoidCallback onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final monthlyRevenue = _formatCompactCurrency(dashboard.monthlyRevenue);
+    final unpaidAmount = _formatCompactCurrency(
+      dashboard.financialStats.unpaidAmount,
+    );
+
+    return RefreshIndicator(
+      onRefresh: () async => onRefresh(),
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          GridView.count(
+            crossAxisCount: _getSummaryColumnCount(context),
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+            mainAxisExtent: _getSummaryCardHeight(context),
+            children: [
+              DashboardSummaryCard(
+                title: 'Tổng số phòng',
+                value: dashboard.totalRooms.toString(),
+                icon: Icons.home_work_outlined,
+                color: const Color(0xFFF97316),
+                subtitle: '${dashboard.availableRooms} phòng trống',
+                badge: '${dashboard.occupancyRate.toStringAsFixed(0)}%',
+              ),
+              DashboardSummaryCard(
+                title: 'Đã cho thuê',
+                value: dashboard.occupiedRooms.toString(),
+                icon: Icons.check_circle_outline,
+                color: const Color(0xFF10B981),
+                subtitle: '${dashboard.occupiedRooms}/${dashboard.totalRooms} phòng',
+                badge: '+5%',
+              ),
+              DashboardSummaryCard(
+                title: 'Doanh thu tháng',
+                value: monthlyRevenue,
+                icon: Icons.payments_outlined,
+                color: const Color(0xFFA855F7),
+                subtitle:
+                    '${dashboard.financialStats.collectionRate.toStringAsFixed(0)}% thu được',
+                badge: '+12%',
+              ),
+              DashboardSummaryCard(
+                title: 'Chưa thu',
+                value: unpaidAmount,
+                icon: Icons.warning_amber_rounded,
+                color: const Color(0xFFE11D48),
+                subtitle:
+                    '${dashboard.financialStats.unpaidInvoiceCount} hóa đơn',
+                badge: 'Xem',
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          _ResponsiveSection(
+            left: OccupancyCard(
+              occupiedRooms: dashboard.occupiedRooms,
+              availableRooms: dashboard.availableRooms,
+              occupancyRate: dashboard.occupancyRate,
+            ),
+            right: PaymentStatusCard(status: dashboard.paymentStatus),
+          ),
+
+          const SizedBox(height: 16),
+
+          RevenueOverviewCard(points: dashboard.revenuePoints),
+
+          const SizedBox(height: 16),
+
+          const QuickActionCard(),
+        ],
       ),
     );
   }
 
-  Map<String, dynamic> _asMap(Object? value) =>
-      value is Map ? value.cast<String, dynamic>() : {};
+  int _getSummaryColumnCount(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    if (width >= 1000) return 4;
+    if (width >= 650) return 2;
+    return 1;
+  }
 
-  List<Map<String, dynamic>> _asList(Object? value) {
-    if (value is! List) return [];
-    return value
-        .whereType<Map>()
-        .map((item) => item.cast<String, dynamic>())
-        .toList();
+  double _getSummaryCardHeight(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    if (width >= 1000) return 124;
+    if (width >= 650) return 128;
+    return 124;
+  }
+
+  String _formatCompactCurrency(double value) {
+    final absValue = value.abs();
+    final sign = value < 0 ? '-' : '';
+
+    if (absValue >= 1000000000) {
+      return '$sign${_formatCompactNumber(absValue / 1000000000)}B';
+    }
+    if (absValue >= 1000000) {
+      return '$sign${_formatCompactNumber(absValue / 1000000)}M';
+    }
+    if (absValue >= 1000) {
+      return '$sign${_formatCompactNumber(absValue / 1000)}K';
+    }
+    return '$sign${absValue.toStringAsFixed(0)}đ';
+  }
+
+  String _formatCompactNumber(double value) {
+    if (value >= 10 || value == value.roundToDouble()) {
+      return value.toStringAsFixed(0);
+    }
+    return value.toStringAsFixed(1);
   }
 }
 
-class _MetricCard extends StatelessWidget {
-  const _MetricCard({required this.label, required this.value});
+class _ResponsiveSection extends StatelessWidget {
+  const _ResponsiveSection({required this.left, required this.right});
 
-  final String label;
-  final String value;
+  final Widget left;
+  final Widget right;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 170,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label),
-              const SizedBox(height: 8),
-              Text(value, style: Theme.of(context).textTheme.headlineSmall),
-            ],
-          ),
-        ),
-      ),
+    final isWide = MediaQuery.sizeOf(context).width >= 800;
+
+    if (!isWide) {
+      return Column(children: [left, const SizedBox(height: 16), right]);
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: left),
+        const SizedBox(width: 16),
+        Expanded(child: right),
+      ],
     );
   }
 }
