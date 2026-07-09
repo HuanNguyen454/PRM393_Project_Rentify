@@ -12,7 +12,11 @@ import '../../features/invoices/views/invoices_screen.dart';
 import '../../features/notifications/views/notifications_screen.dart';
 import '../../features/payments/views/payments_screen.dart';
 import '../../features/profile/views/profile_screen.dart';
+import '../../features/properties/views/property_detail_screen.dart';
+import '../../features/properties/views/property_form_screen.dart';
+import '../../features/properties/views/property_settings_screen.dart';
 import '../../features/properties/views/properties_screen.dart';
+import '../../features/rooms/views/room_configure_screen.dart';
 import '../../features/rooms/views/room_detail_screen.dart';
 import '../../features/rooms/views/rooms_screen.dart';
 import '../../features/tenants/views/tenants_screen.dart';
@@ -46,6 +50,28 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/app/properties',
             builder: (_, _) => const PropertiesScreen(),
           ),
+          GoRoute(
+            path: '/app/properties/new',
+            builder: (_, _) => const PropertyFormScreen(),
+          ),
+          GoRoute(
+            path: '/app/properties/:propertyId',
+            builder: (_, state) => PropertyDetailScreen(
+              propertyId: int.parse(state.pathParameters['propertyId']!),
+            ),
+          ),
+          GoRoute(
+            path: '/app/properties/:propertyId/settings',
+            builder: (_, state) => PropertySettingsScreen(
+              propertyId: int.parse(state.pathParameters['propertyId']!),
+            ),
+          ),
+          GoRoute(
+            path: '/app/properties/:propertyId/tenants',
+            builder: (_, state) => TenantsScreen(
+              propertyId: int.parse(state.pathParameters['propertyId']!),
+            ),
+          ),
           GoRoute(path: '/app/rooms', builder: (_, _) => const RoomsScreen()),
           GoRoute(
             path: '/app/properties/:propertyId/rooms',
@@ -53,6 +79,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               propertyId: int.tryParse(
                 state.pathParameters['propertyId'] ?? '',
               ),
+            ),
+          ),
+          GoRoute(
+            path: '/app/properties/:propertyId/rooms/configure',
+            builder: (_, state) => RoomConfigureScreen(
+              propertyId: int.parse(state.pathParameters['propertyId']!),
+              propertyName: state.extra as String?,
             ),
           ),
           GoRoute(

@@ -13,7 +13,6 @@ class AppShell extends ConsumerWidget {
   static const destinations = [
     AppDestination('Dashboard', Icons.dashboard_outlined, '/app/dashboard'),
     AppDestination('Khu tro', Icons.apartment_outlined, '/app/properties'),
-    AppDestination('Phong', Icons.meeting_room_outlined, '/app/rooms'),
     AppDestination('Khach thue', Icons.people_outline, '/app/tenants'),
     AppDestination('Hop dong', Icons.description_outlined, '/app/contracts'),
     AppDestination('Hoa don', Icons.receipt_long_outlined, '/app/invoices'),
