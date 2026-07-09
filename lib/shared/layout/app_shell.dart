@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class AppShell extends StatelessWidget {
+import '../../features/auth/providers/auth_provider.dart';
+
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.child, required this.location});
 
   final Widget child;
@@ -24,12 +27,14 @@ class AppShell extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final selectedIndex = _selectedIndex(location);
     final isWide = MediaQuery.sizeOf(context).width >= 900;
+    final title = _titleForLocation(location);
 
     if (isWide) {
       return Scaffold(
+        appBar: _AppShellBar(title: title),
         body: Row(
           children: [
             NavigationRail(
@@ -54,6 +59,7 @@ class AppShell extends StatelessWidget {
     }
 
     return Scaffold(
+      appBar: _AppShellBar(title: title),
       body: child,
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex,
@@ -77,6 +83,49 @@ class AppShell extends StatelessWidget {
     );
     if (index < 0) return 0;
     return index > 4 ? 4 : index;
+  }
+
+  String _titleForLocation(String location) {
+    final index = destinations.indexWhere(
+      (destination) => location.startsWith(destination.path),
+    );
+    if (index < 0) return 'Rentify';
+    return destinations[index].label;
+  }
+}
+
+class _AppShellBar extends ConsumerWidget implements PreferredSizeWidget {
+  const _AppShellBar({required this.title});
+
+  final String title;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return AppBar(
+      titleSpacing: 16,
+      title: Text(
+        title,
+        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          height: 1.1,
+        ),
+      ),
+      actions: [
+        IconButton(
+          onPressed: () async {
+            await ref.read(authProvider.notifier).logout();
+            if (context.mounted) context.go('/login');
+          },
+          icon: const Icon(Icons.logout),
+          tooltip: 'Dang xuat',
+        ),
+        const SizedBox(width: 4),
+      ],
+    );
   }
 }
 
