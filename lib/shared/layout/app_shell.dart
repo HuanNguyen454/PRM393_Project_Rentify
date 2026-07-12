@@ -12,17 +12,17 @@ class AppShell extends ConsumerWidget {
 
   static const destinations = [
     AppDestination('Dashboard', Icons.dashboard_outlined, '/app/dashboard'),
-    AppDestination('Khu tro', Icons.apartment_outlined, '/app/properties'),
-    AppDestination('Khach thue', Icons.people_outline, '/app/tenants'),
-    AppDestination('Hop dong', Icons.description_outlined, '/app/contracts'),
-    AppDestination('Hoa don', Icons.receipt_long_outlined, '/app/invoices'),
-    AppDestination('Thanh toan', Icons.payments_outlined, '/app/payments'),
+    AppDestination('Khu trọ', Icons.apartment_outlined, '/app/properties'),
+    AppDestination('Khách thuê', Icons.people_outline, '/app/tenants'),
+    AppDestination('Hợp đồng', Icons.description_outlined, '/app/contracts'),
+    AppDestination('Hóa đơn', Icons.receipt_long_outlined, '/app/invoices'),
+    AppDestination('Thanh toán', Icons.payments_outlined, '/app/payments'),
     AppDestination(
-      'Thong bao',
+      'Thông báo',
       Icons.notifications_outlined,
       '/app/notifications',
     ),
-    AppDestination('Ho so', Icons.person_outline, '/app/profile'),
+    AppDestination('Hồ sơ', Icons.person_outline, '/app/profile'),
   ];
 
   @override
@@ -120,7 +120,7 @@ class _AppShellBar extends ConsumerWidget implements PreferredSizeWidget {
             if (context.mounted) context.go('/login');
           },
           icon: const Icon(Icons.logout),
-          tooltip: 'Dang xuat',
+          tooltip: 'Đăng xuất',
         ),
         const SizedBox(width: 4),
       ],

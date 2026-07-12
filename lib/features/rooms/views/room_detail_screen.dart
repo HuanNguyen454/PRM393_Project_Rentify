@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/async_value_view.dart';
 import '../../../shared/widgets/metric_tile.dart';
@@ -27,10 +28,10 @@ class RoomDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Chi tiet phong'),
+        title: const Text('Chi tiết phòng'),
         actions: [
           IconButton(
-            tooltip: 'Tai lai',
+            tooltip: 'Tải lại',
             onPressed: () => ref.invalidate(roomDetailProvider(providerKey)),
             icon: const Icon(Icons.refresh),
           ),
@@ -59,7 +60,17 @@ class RoomDetailScreen extends ConsumerWidget {
             const SizedBox(height: 14),
             _Metrics(detail: data),
             const SizedBox(height: 18),
-            _RentalSection(detail: data),
+            _RentalSection(
+              detail: data,
+              onOpenInvoice: data.currentInvoiceId == null
+                  ? null
+                  : () => context.push('/app/invoices/${data.currentInvoiceId}'),
+              onCreateInvoice: !data.canCreateInvoice
+                  ? null
+                  : () => context.push(
+                      '/app/invoices/create?roomId=$roomId&periodMonth=${data.billingPeriodMonth}',
+                    ),
+            ),
             const SizedBox(height: 18),
             _MeterSection(
               detail: data,
@@ -152,7 +163,7 @@ class RoomDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     RoomFee fee,
   ) async {
-    final confirmed = await _confirm(context, 'Xoa phi ${fee.feeTypeName}?');
+    final confirmed = await _confirm(context, 'Xóa phi ${fee.feeTypeName}?');
     if (!confirmed || !context.mounted) return;
     await _runAction(
       context,
@@ -193,7 +204,7 @@ class RoomDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     RoomFurniture furniture,
   ) async {
-    final confirmed = await _confirm(context, 'Xoa ${furniture.name}?');
+    final confirmed = await _confirm(context, 'Xóa ${furniture.name}?');
     if (!confirmed || !context.mounted) return;
     await _runAction(
       context,
@@ -260,7 +271,7 @@ class RoomDetailScreen extends ConsumerWidget {
   }
 
   Future<void> _deleteRoom(BuildContext context, WidgetRef ref) async {
-    final confirmed = await _confirm(context, 'Xoa phong?');
+    final confirmed = await _confirm(context, 'Xóa phòng?');
     if (!confirmed || !context.mounted) return;
     await _runAction(
       context,
@@ -299,11 +310,11 @@ class RoomDetailScreen extends ConsumerWidget {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Huy'),
+                child: const Text('Hủy'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Dong y'),
+                child: const Text('Đồng ý'),
               ),
             ],
           ),
@@ -320,7 +331,7 @@ class RoomDetailScreen extends ConsumerWidget {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Thao tac thanh cong')));
+      ).showSnackBar(const SnackBar(content: Text('Thao tác thành công')));
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
@@ -408,32 +419,32 @@ class _ActionPanel extends StatelessWidget {
         FilledButton.icon(
           onPressed: onEdit,
           icon: const Icon(Icons.edit_outlined),
-          label: const Text('Sua'),
+          label: const Text('Sửa'),
         ),
         OutlinedButton.icon(
           onPressed: onMaintenance,
           icon: const Icon(Icons.build_outlined),
-          label: Text(detail.isMaintenance ? 'Het bao tri' : 'Bao tri'),
+          label: Text(detail.isMaintenance ? 'Hết bảo trì' : 'Bảo trì'),
         ),
         OutlinedButton.icon(
           onPressed: onRent,
           icon: const Icon(Icons.person_add_alt_outlined),
-          label: const Text('Cho thue'),
+          label: const Text('Cho thuê'),
         ),
         OutlinedButton.icon(
           onPressed: onCancelRental,
           icon: const Icon(Icons.logout_outlined),
-          label: const Text('Huy thue'),
+          label: const Text('Hủy thuê'),
         ),
         OutlinedButton.icon(
           onPressed: onDelete,
           icon: const Icon(Icons.delete_outline),
-          label: const Text('Xoa'),
+          label: const Text('Xóa'),
         ),
         OutlinedButton.icon(
           onPressed: onRestore,
           icon: const Icon(Icons.restore_outlined),
-          label: const Text('Khoi phuc'),
+          label: const Text('Khôi phục'),
         ),
       ],
     );
@@ -456,24 +467,24 @@ class _Metrics extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       children: [
         MetricTile(
-          label: 'Gia thue',
+          label: 'Giá thuê',
           value: detail.rentPrice.toStringAsFixed(0),
           icon: Icons.payments_outlined,
         ),
         MetricTile(
-          label: 'So nguoi',
+          label: 'Số người',
           value: '${detail.tenants.length}/${detail.maxOccupants}',
           icon: Icons.people_outline,
           color: const Color(0xFF10B981),
         ),
         MetricTile(
-          label: 'Dien dung',
+          label: 'Điện dùng',
           value: '${detail.electricUsage}',
           icon: Icons.bolt_outlined,
           color: const Color(0xFFF59E0B),
         ),
         MetricTile(
-          label: 'Nuoc dung',
+          label: 'Nước dùng',
           value: '${detail.waterUsage}',
           icon: Icons.water_drop_outlined,
           color: const Color(0xFF0EA5E9),
@@ -484,9 +495,15 @@ class _Metrics extends StatelessWidget {
 }
 
 class _RentalSection extends StatelessWidget {
-  const _RentalSection({required this.detail});
+  const _RentalSection({
+    required this.detail,
+    this.onOpenInvoice,
+    this.onCreateInvoice,
+  });
 
   final RoomDetail detail;
+  final VoidCallback? onOpenInvoice;
+  final VoidCallback? onCreateInvoice;
 
   @override
   Widget build(BuildContext context) {
@@ -497,34 +514,55 @@ class _RentalSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SectionHeader(
-              title: 'Thong tin thue',
-              subtitle: 'Hop dong, tien coc va hoa don hien tai',
+              title: 'Thông tin thuê',
+              subtitle: 'Hợp đồng, tiền cọc và hóa đơn hiện tại',
             ),
             const SizedBox(height: 10),
             _InfoRow(
-              label: 'Hop dong',
-              value: detail.contractId?.toString() ?? 'Chua co',
+              label: 'Hợp đồng',
+              value: detail.contractId?.toString() ?? 'Chưa có',
             ),
             _InfoRow(
-              label: 'Thoi han',
+              label: 'Thời hạn',
               value: detail.contractStartDate == null
-                  ? 'Chua co'
+                  ? 'Chưa có'
                   : '${detail.contractStartDate} - ${detail.contractEndDate ?? ''}',
             ),
             _InfoRow(
-              label: 'Tien coc',
+              label: 'Tiền cọc',
               value: detail.depositAmount?.toStringAsFixed(0) ?? '0',
             ),
             _InfoRow(
-              label: 'Ky tinh tien',
+              label: 'Kỳ tính tiền',
               value: '${detail.billingPeriodMonth}',
             ),
             _InfoRow(
-              label: 'Hoa don hien tai',
+              label: 'Hóa đơn hiện tại',
               value: detail.currentInvoiceId == null
-                  ? 'Chua co'
+                  ? 'Chưa có'
                   : '#${detail.currentInvoiceId} - ${detail.currentInvoiceStatus ?? ''}',
             ),
+            if (onOpenInvoice != null || onCreateInvoice != null) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (onOpenInvoice != null)
+                    OutlinedButton.icon(
+                      onPressed: onOpenInvoice,
+                      icon: const Icon(Icons.receipt_long_outlined),
+                      label: const Text('Xem hóa đơn'),
+                    ),
+                  if (onCreateInvoice != null)
+                    FilledButton.icon(
+                      onPressed: onCreateInvoice,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Tạo hóa đơn'),
+                    ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -547,14 +585,14 @@ class _MeterSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SectionHeader(
-              title: 'Chi so dien nuoc',
+              title: 'Chỉ số điện nước',
               subtitle: detail.billingPeriodMonth == 0
-                  ? 'Chua co ky tinh tien'
+                  ? 'Chưa có kỳ tính tiền'
                   : 'Ky ${detail.billingPeriodMonth}',
               action: OutlinedButton.icon(
                 onPressed: onUpdate,
                 icon: const Icon(Icons.edit_outlined),
-                label: const Text('Cap nhat'),
+                label: const Text('Cập nhật'),
               ),
             ),
             const SizedBox(height: 10),
@@ -569,18 +607,18 @@ class _MeterSection extends StatelessWidget {
                   '${detail.currentWaterOld} -> ${detail.currentWaterNew} (${detail.waterUsage})',
             ),
             _InfoRow(
-              label: 'Dien tinh tien',
+              label: 'Điện tính tiền',
               value:
                   '${detail.billingElectricOld} -> ${detail.billingElectricNew} (${detail.billingElectricUsage})',
             ),
             _InfoRow(
-              label: 'Nuoc tinh tien',
+              label: 'Nước tính tiền',
               value:
                   '${detail.billingWaterOld} -> ${detail.billingWaterNew} (${detail.billingWaterUsage})',
             ),
             _InfoRow(
-              label: 'Han thanh toan',
-              value: detail.billingDueDate ?? 'Chua co',
+              label: 'Hạn thanh toán',
+              value: detail.billingDueDate ?? 'Chưa có',
             ),
           ],
         ),
@@ -603,14 +641,14 @@ class _TenantSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SectionHeader(
-              title: 'Khach thue',
+              title: 'Khách thuê',
               subtitle: tenants.isEmpty
-                  ? 'Phong chua co khach thue'
-                  : '${tenants.length} nguoi dang o',
+                  ? 'Phòng chưa có khách thuê'
+                  : '${tenants.length} người dang o',
             ),
             const SizedBox(height: 10),
             if (tenants.isEmpty)
-              const Text('Dung nut Cho thue de tao khach thue cho phong.')
+              const Text('Dùng nút Cho thuê để tạo khách thuê cho phòng.')
             else
               for (final tenant in tenants) ...[
                 _TenantCard(tenant: tenant),
@@ -663,7 +701,7 @@ class _TenantCard extends StatelessWidget {
             ),
           ),
           StatusBadge(
-            label: tenant.isPrimary ? 'Dai dien' : 'Thanh vien',
+            label: tenant.isPrimary ? 'Đại diện' : 'Thành viên',
             icon: tenant.isPrimary ? Icons.star_outline : Icons.person_outline,
             color: tenant.isPrimary
                 ? const Color(0xFF0EA5E9)
@@ -704,19 +742,19 @@ class _FeeSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SectionHeader(
-              title: 'Phi rieng phong',
+              title: 'Phí riêng phòng',
               subtitle: roomFees.isEmpty
-                  ? 'Dang ke thua phi tu khu tro'
+                  ? 'Đang kế thừa phí từ khu trọ'
                   : '${roomFees.length} phi ghi de',
               action: OutlinedButton.icon(
                 onPressed: onAdd,
                 icon: const Icon(Icons.add),
-                label: const Text('Phi'),
+                label: const Text('Phí'),
               ),
             ),
             const SizedBox(height: 10),
             if (roomFees.isEmpty)
-              const Text('Chua co phi rieng. Phong dang lay cau hinh khu tro.')
+              const Text('Chưa có phí riêng. Phòng đang lấy cấu hình khu trọ.')
             else
               for (final fee in roomFees)
                 _FeeTile(
@@ -728,8 +766,8 @@ class _FeeSection extends StatelessWidget {
             if (inheritedFees.isNotEmpty) ...[
               const SizedBox(height: 14),
               const SectionHeader(
-                title: 'Phi ke thua tu khu tro',
-                subtitle: 'Co the ghi de rieng cho phong nay',
+                title: 'Phí kế thừa từ khu trọ',
+                subtitle: 'Có thể ghi đè riêng cho phòng này',
               ),
               const SizedBox(height: 8),
               for (final fee in inheritedFees)
@@ -778,7 +816,7 @@ class _FeeTile extends StatelessWidget {
         children: [
           Text(trailingLabel),
           IconButton(
-            tooltip: onDelete == null ? 'Ghi de' : 'Sua',
+            tooltip: onDelete == null ? 'Ghi đè' : 'Sửa',
             onPressed: onEdit,
             icon: Icon(
               onDelete == null ? Icons.edit_note_outlined : Icons.edit_outlined,
@@ -786,7 +824,7 @@ class _FeeTile extends StatelessWidget {
           ),
           if (onDelete != null)
             IconButton(
-              tooltip: 'Xoa',
+              tooltip: 'Xóa',
               onPressed: onDelete,
               icon: const Icon(Icons.delete_outline),
             ),
@@ -797,10 +835,10 @@ class _FeeTile extends StatelessWidget {
 
   String _calculationLabel(String value) {
     return switch (value) {
-      'meter' => 'Theo chi so dong ho',
-      'per_person' => 'Theo dau nguoi',
-      'per_room' => 'Theo phong',
-      'fixed' => 'Co dinh',
+      'meter' => 'Theo chỉ số đồng hồ',
+      'per_person' => 'Theo đầu người',
+      'per_room' => 'Theo phòng',
+      'fixed' => 'Cố định',
       _ => value,
     };
   }
@@ -828,19 +866,19 @@ class _FurnitureSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SectionHeader(
-              title: 'Noi that',
+              title: 'Nội thất',
               subtitle: furnitures.isEmpty
-                  ? 'Chua co noi that'
-                  : '${furnitures.length} muc',
+                  ? 'Chưa có nội thất'
+                  : '${furnitures.length} mục',
               action: OutlinedButton.icon(
                 onPressed: onAdd,
                 icon: const Icon(Icons.add),
-                label: const Text('Noi that'),
+                label: const Text('Nội thất'),
               ),
             ),
             const SizedBox(height: 10),
             if (furnitures.isEmpty)
-              const Text('Chua co noi that trong phong.')
+              const Text('Chưa có nội thất trong phòng.')
             else
               for (final furniture in furnitures)
                 ListTile(
@@ -850,18 +888,18 @@ class _FurnitureSection extends StatelessWidget {
                       : const Icon(Icons.image_outlined),
                   title: Text(furniture.name),
                   subtitle: Text(
-                    'So luong: ${furniture.quantity} - ${furniture.status}',
+                    'Số lượng: ${furniture.quantity} - ${furniture.status}',
                   ),
                   trailing: Wrap(
                     spacing: 4,
                     children: [
                       IconButton(
-                        tooltip: 'Sua',
+                        tooltip: 'Sửa',
                         onPressed: () => onEdit(furniture),
                         icon: const Icon(Icons.edit_outlined),
                       ),
                       IconButton(
-                        tooltip: 'Xoa',
+                        tooltip: 'Xóa',
                         onPressed: () => onDelete(furniture),
                         icon: const Icon(Icons.delete_outline),
                       ),
@@ -941,7 +979,7 @@ class _RoomEditDialogState extends State<_RoomEditDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Sua phong'),
+      title: const Text('Sửa phòng'),
       content: Form(
         key: _formKey,
         child: Column(
@@ -949,21 +987,21 @@ class _RoomEditDialogState extends State<_RoomEditDialog> {
           children: [
             TextFormField(
               controller: _nameController,
-              decoration: const InputDecoration(labelText: 'Ten phong'),
+              decoration: const InputDecoration(labelText: 'Tên phòng'),
               validator: _required,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _rentController,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Gia thue'),
+              decoration: const InputDecoration(labelText: 'Giá thuê'),
               validator: _positiveNumber,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _maxController,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'So nguoi toi da'),
+              decoration: const InputDecoration(labelText: 'Số người tối đa'),
               validator: _positiveInt,
             ),
             const SizedBox(height: 12),
@@ -972,8 +1010,8 @@ class _RoomEditDialogState extends State<_RoomEditDialog> {
               icon: const Icon(Icons.image_outlined),
               label: Text(
                 _imagePaths.isEmpty
-                    ? 'Them anh phong'
-                    : '${_imagePaths.length} anh da chon',
+                    ? 'Thêm ảnh phòng'
+                    : '${_imagePaths.length} ảnh đã chọn',
               ),
             ),
           ],
@@ -982,7 +1020,7 @@ class _RoomEditDialogState extends State<_RoomEditDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Huy'),
+          child: const Text('Hủy'),
         ),
         FilledButton(
           onPressed: () {
@@ -997,7 +1035,7 @@ class _RoomEditDialogState extends State<_RoomEditDialog> {
               ),
             );
           },
-          child: const Text('Luu'),
+          child: const Text('Lưu'),
         ),
       ],
     );
@@ -1074,7 +1112,7 @@ class _RentRoomDialogState extends State<_RentRoomDialog> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Cho thue phong',
+                    'Cho thuê phòng',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -1088,7 +1126,7 @@ class _RentRoomDialogState extends State<_RentRoomDialog> {
                             controller: _depositController,
                             keyboardType: TextInputType.number,
                             decoration: const InputDecoration(
-                              labelText: 'Tien coc',
+                              labelText: 'Tiền cọc',
                               prefixIcon: Icon(Icons.payments_outlined),
                             ),
                             validator: _nonNegativeNumber,
@@ -1100,7 +1138,7 @@ class _RentRoomDialogState extends State<_RentRoomDialog> {
                                 controller: _electricController,
                                 keyboardType: TextInputType.number,
                                 decoration: const InputDecoration(
-                                  labelText: 'Chi so dien dau',
+                                  labelText: 'Chỉ số điện đầu',
                                   prefixIcon: Icon(Icons.bolt_outlined),
                                 ),
                                 validator: _nonNegativeIntOptional,
@@ -1109,7 +1147,7 @@ class _RentRoomDialogState extends State<_RentRoomDialog> {
                                 controller: _waterController,
                                 keyboardType: TextInputType.number,
                                 decoration: const InputDecoration(
-                                  labelText: 'Chi so nuoc dau',
+                                  labelText: 'Chỉ số nước đầu',
                                   prefixIcon: Icon(Icons.water_drop_outlined),
                                 ),
                                 validator: _nonNegativeIntOptional,
@@ -1120,12 +1158,12 @@ class _RentRoomDialogState extends State<_RentRoomDialog> {
                           _ResponsiveFields(
                             children: [
                               _DateTile(
-                                title: 'Ngay bat dau',
+                                title: 'Ngày bắt đầu',
                                 value: _dateLabel(_startDate),
                                 onTap: () => _pickDate(isStart: true),
                               ),
                               _DateTile(
-                                title: 'Ngay ket thuc',
+                                title: 'Ngày kết thúc',
                                 value: _dateLabel(_endDate),
                                 onTap: () => _pickDate(isStart: false),
                               ),
@@ -1137,14 +1175,14 @@ class _RentRoomDialogState extends State<_RentRoomDialog> {
                             children: [
                               const Expanded(
                                 child: Text(
-                                  'Nguoi thue',
+                                  'Người thuê',
                                   style: TextStyle(fontWeight: FontWeight.w700),
                                 ),
                               ),
                               TextButton.icon(
                                 onPressed: _addOccupant,
                                 icon: const Icon(Icons.add),
-                                label: const Text('Them'),
+                                label: const Text('Thêm'),
                               ),
                             ],
                           ),
@@ -1172,12 +1210,12 @@ class _RentRoomDialogState extends State<_RentRoomDialog> {
                     children: [
                       TextButton(
                         onPressed: () => Navigator.pop(context),
-                        child: const Text('Huy'),
+                        child: const Text('Hủy'),
                       ),
                       const SizedBox(width: 10),
                       FilledButton(
                         onPressed: _submit,
-                        child: const Text('Luu'),
+                        child: const Text('Lưu'),
                       ),
                     ],
                   ),
@@ -1375,15 +1413,15 @@ class _OccupantForm extends StatelessWidget {
           children: [
             Row(
               children: [
-                Expanded(child: Text('Nguoi ${index + 1}')),
+                Expanded(child: Text('Người ${index + 1}')),
                 ChoiceChip(
-                  label: const Text('Dai dien'),
+                  label: const Text('Đại diện'),
                   selected: isPrimary,
                   onSelected: (_) => onPrimaryChanged(),
                 ),
                 if (canRemove)
                   IconButton(
-                    tooltip: 'Xoa nguoi thue',
+                    tooltip: 'Xóa người thuê',
                     onPressed: onRemove,
                     icon: const Icon(Icons.close),
                   ),
@@ -1391,14 +1429,14 @@ class _OccupantForm extends StatelessWidget {
             ),
             TextFormField(
               controller: controllers.name,
-              decoration: const InputDecoration(labelText: 'Ho ten'),
+              decoration: const InputDecoration(labelText: 'Họ tên'),
               validator: _required,
             ),
             const SizedBox(height: 8),
             TextFormField(
               controller: controllers.phone,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'So dien thoai'),
+              decoration: const InputDecoration(labelText: 'Số điện thoại'),
             ),
             const SizedBox(height: 8),
             TextFormField(
@@ -1415,7 +1453,7 @@ class _OccupantForm extends StatelessWidget {
             TextFormField(
               controller: controllers.address,
               decoration: const InputDecoration(
-                labelText: 'Dia chi thuong tru',
+                labelText: 'Địa chỉ thường trú',
               ),
             ),
           ],
@@ -1477,7 +1515,7 @@ class _MeterReadingDialogState extends State<_MeterReadingDialog> {
   @override
   Widget build(BuildContext context) {
     return _AdaptiveDialog(
-      title: const Text('Cap nhat chi so'),
+      title: const Text('Cập nhật chỉ số'),
       content: Form(
         key: _formKey,
         child: Column(
@@ -1487,7 +1525,7 @@ class _MeterReadingDialogState extends State<_MeterReadingDialog> {
               controller: _periodController,
               keyboardType: TextInputType.number,
               decoration: const InputDecoration(
-                labelText: 'Ky YYYYMM',
+                labelText: 'Kỳ YYYYMM',
                 prefixIcon: Icon(Icons.calendar_month_outlined),
               ),
               validator: _periodValidator,
@@ -1499,7 +1537,7 @@ class _MeterReadingDialogState extends State<_MeterReadingDialog> {
                   controller: _electricOldController,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                    labelText: 'Dien cu',
+                    labelText: 'Điện cũ',
                     prefixIcon: Icon(Icons.bolt_outlined),
                   ),
                   validator: _nonNegativeInt,
@@ -1508,7 +1546,7 @@ class _MeterReadingDialogState extends State<_MeterReadingDialog> {
                   controller: _electricNewController,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                    labelText: 'Dien moi',
+                    labelText: 'Điện mới',
                     prefixIcon: Icon(Icons.bolt),
                   ),
                   validator: _nonNegativeInt,
@@ -1522,7 +1560,7 @@ class _MeterReadingDialogState extends State<_MeterReadingDialog> {
                   controller: _waterOldController,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                    labelText: 'Nuoc cu',
+                    labelText: 'Nước cũ',
                     prefixIcon: Icon(Icons.water_drop_outlined),
                   ),
                   validator: _nonNegativeInt,
@@ -1531,7 +1569,7 @@ class _MeterReadingDialogState extends State<_MeterReadingDialog> {
                   controller: _waterNewController,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                    labelText: 'Nuoc moi',
+                    labelText: 'Nước mới',
                     prefixIcon: Icon(Icons.water_drop),
                   ),
                   validator: _nonNegativeInt,
@@ -1544,7 +1582,7 @@ class _MeterReadingDialogState extends State<_MeterReadingDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Huy'),
+          child: const Text('Hủy'),
         ),
         FilledButton(
           onPressed: () {
@@ -1560,7 +1598,7 @@ class _MeterReadingDialogState extends State<_MeterReadingDialog> {
               ),
             );
           },
-          child: const Text('Luu'),
+          child: const Text('Lưu'),
         ),
       ],
     );
@@ -1683,7 +1721,7 @@ class _RoomFeeDialogState extends State<_RoomFeeDialog> {
 
     return _AdaptiveDialog(
       title: Text(
-        widget.fee == null ? 'Them phi rieng phong' : 'Sua phi phong',
+        widget.fee == null ? 'Thêm phí rieng phòng' : 'Sửa phí phòng',
       ),
       content: Form(
         key: _formKey,
@@ -1693,7 +1731,7 @@ class _RoomFeeDialogState extends State<_RoomFeeDialog> {
             DropdownButtonFormField<int>(
               initialValue: _selectedFeeTypeId,
               decoration: const InputDecoration(
-                labelText: 'Loai phi',
+                labelText: 'Loại phí',
                 prefixIcon: Icon(Icons.receipt_long_outlined),
               ),
               items: [
@@ -1704,7 +1742,7 @@ class _RoomFeeDialogState extends State<_RoomFeeDialog> {
                   ),
                 const DropdownMenuItem<int>(
                   value: _newFeeTypeId,
-                  child: Text('Tao phi moi'),
+                  child: Text('Tạo phí mới'),
                 ),
               ],
               onChanged: widget.fee != null
@@ -1719,7 +1757,7 @@ class _RoomFeeDialogState extends State<_RoomFeeDialog> {
               TextFormField(
                 controller: _nameController,
                 decoration: const InputDecoration(
-                  labelText: 'Ten phi moi',
+                  labelText: 'Tên phí mới',
                   prefixIcon: Icon(Icons.edit_note_outlined),
                 ),
                 validator: _required,
@@ -1729,20 +1767,20 @@ class _RoomFeeDialogState extends State<_RoomFeeDialog> {
             DropdownButtonFormField<String>(
               initialValue: _method,
               decoration: const InputDecoration(
-                labelText: 'Cach tinh',
+                labelText: 'Cách tính',
                 prefixIcon: Icon(Icons.functions_outlined),
               ),
               items: const [
-                DropdownMenuItem(value: 'per_room', child: Text('Theo phong')),
+                DropdownMenuItem(value: 'per_room', child: Text('Theo phòng')),
                 DropdownMenuItem(
                   value: 'per_person',
-                  child: Text('Theo dau nguoi'),
+                  child: Text('Theo đầu người'),
                 ),
                 DropdownMenuItem(
                   value: 'meter',
-                  child: Text('Theo chi so dong ho'),
+                  child: Text('Theo chỉ số đồng hồ'),
                 ),
-                DropdownMenuItem(value: 'fixed', child: Text('Co dinh')),
+                DropdownMenuItem(value: 'fixed', child: Text('Cố định')),
               ],
               onChanged: (value) {
                 setState(() {
@@ -1759,7 +1797,7 @@ class _RoomFeeDialogState extends State<_RoomFeeDialog> {
                   keyboardType: TextInputType.number,
                   enabled: _method == 'meter',
                   decoration: const InputDecoration(
-                    labelText: 'Don gia',
+                    labelText: 'Đơn giá',
                     prefixIcon: Icon(Icons.speed_outlined),
                   ),
                   validator: _nonNegativeNumber,
@@ -1769,7 +1807,7 @@ class _RoomFeeDialogState extends State<_RoomFeeDialog> {
                   keyboardType: TextInputType.number,
                   enabled: _method != 'meter',
                   decoration: const InputDecoration(
-                    labelText: 'Muc phi',
+                    labelText: 'Mức phí',
                     prefixIcon: Icon(Icons.payments_outlined),
                   ),
                   validator: _nonNegativeNumber,
@@ -1781,8 +1819,8 @@ class _RoomFeeDialogState extends State<_RoomFeeDialog> {
               alignment: Alignment.centerLeft,
               child: Text(
                 _method == 'meter'
-                    ? 'Phi theo chi so dung don gia, muc phi se gui 0.'
-                    : 'Phi theo phong/nguoi/co dinh dung muc phi, don gia se gui 0.',
+                    ? 'Phí theo chỉ số dùng đơn giá, mức phí sẽ gửi 0.'
+                    : 'Phí theo phòng/người/cố định dùng mức phí, đơn giá sẽ gửi 0.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -1794,9 +1832,9 @@ class _RoomFeeDialogState extends State<_RoomFeeDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Huy'),
+          child: const Text('Hủy'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Luu')),
+        FilledButton(onPressed: _submit, child: const Text('Lưu')),
       ],
     );
   }
@@ -1812,7 +1850,7 @@ class _RoomFeeDialogState extends State<_RoomFeeDialog> {
           return _RoomFeeOption(
             fee: fee,
             label: isRoomFee
-                ? '${fee.feeTypeName} (rieng phong)'
+                ? '${fee.feeTypeName} (rieng phòng)'
                 : '${fee.feeTypeName} (ke thua)',
           );
         })
@@ -1926,7 +1964,7 @@ class _FurnitureDialogState extends ConsumerState<_FurnitureDialog> {
     final catalogs = ref.watch(furnitureCatalogsProvider);
 
     return _AdaptiveDialog(
-      title: Text(widget.furniture == null ? 'Them noi that' : 'Sua noi that'),
+      title: Text(widget.furniture == null ? 'Thêm noi that' : 'Sửa noi that'),
       content: Form(
         key: _formKey,
         child: Column(
@@ -1937,13 +1975,13 @@ class _FurnitureDialogState extends ConsumerState<_FurnitureDialog> {
               data: (items) => DropdownButtonFormField<int>(
                 initialValue: _catalogId != 0 ? _catalogId : null,
                 decoration: const InputDecoration(
-                  labelText: 'Noi that co san',
+                  labelText: 'Nội thất co san',
                   prefixIcon: Icon(Icons.chair_outlined),
                 ),
                 items: [
                   const DropdownMenuItem<int>(
                     value: 0,
-                    child: Text('Nhap ten moi'),
+                    child: Text('Nhập tên mới'),
                   ),
                   for (final item in items)
                     DropdownMenuItem<int>(
@@ -1977,7 +2015,7 @@ class _FurnitureDialogState extends ConsumerState<_FurnitureDialog> {
                   data: (items) => DropdownButtonFormField<int>(
                     initialValue: _statusId,
                     decoration: const InputDecoration(
-                      labelText: 'Trang thai',
+                      labelText: 'Trạng thái',
                       prefixIcon: Icon(Icons.verified_outlined),
                     ),
                     items: [
@@ -1987,7 +2025,7 @@ class _FurnitureDialogState extends ConsumerState<_FurnitureDialog> {
                           child: Text(item.name),
                         ),
                     ],
-                    validator: (value) => value == null ? 'Bat buoc' : null,
+                    validator: (value) => value == null ? 'Bắt buộc' : null,
                     onChanged: (value) => _statusId = value,
                   ),
                 ),
@@ -1995,7 +2033,7 @@ class _FurnitureDialogState extends ConsumerState<_FurnitureDialog> {
                   controller: _quantityController,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
-                    labelText: 'So luong',
+                    labelText: 'Số lượng',
                     prefixIcon: Icon(Icons.numbers_outlined),
                   ),
                   validator: _positiveInt,
@@ -2006,7 +2044,7 @@ class _FurnitureDialogState extends ConsumerState<_FurnitureDialog> {
             TextFormField(
               controller: _descriptionController,
               decoration: const InputDecoration(
-                labelText: 'Mo ta',
+                labelText: 'Mô tả',
                 prefixIcon: Icon(Icons.notes_outlined),
               ),
               maxLines: 2,
@@ -2019,8 +2057,8 @@ class _FurnitureDialogState extends ConsumerState<_FurnitureDialog> {
                 icon: const Icon(Icons.image_outlined),
                 label: Text(
                   _imagePaths.isEmpty
-                      ? 'Chon anh'
-                      : '${_imagePaths.length} anh da chon',
+                      ? 'Chọn ảnh'
+                      : '${_imagePaths.length} ảnh đã chọn',
                 ),
               ),
             ),
@@ -2030,9 +2068,9 @@ class _FurnitureDialogState extends ConsumerState<_FurnitureDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Huy'),
+          child: const Text('Hủy'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Luu')),
+        FilledButton(onPressed: _submit, child: const Text('Lưu')),
       ],
     );
   }
@@ -2094,21 +2132,21 @@ class _CancelRentalDialogState extends State<_CancelRentalDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Huy thue phong'),
+      title: const Text('Hủy thuê phòng'),
       content: TextField(
         controller: _controller,
         decoration: const InputDecoration(
-          labelText: 'Nhap ten khach thue de xac nhan',
+          labelText: 'Nhập tên khách thuê để xác nhận',
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Huy'),
+          child: const Text('Hủy'),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, _controller.text.trim()),
-          child: const Text('Xac nhan'),
+          child: const Text('Xác nhận'),
         ),
       ],
     );
@@ -2116,40 +2154,40 @@ class _CancelRentalDialogState extends State<_CancelRentalDialog> {
 }
 
 String? _required(String? value) {
-  return value == null || value.trim().isEmpty ? 'Bat buoc' : null;
+  return value == null || value.trim().isEmpty ? 'Bắt buộc' : null;
 }
 
 String? _positiveNumber(String? value) {
   final parsed = double.tryParse(value?.trim() ?? '');
-  return parsed == null || parsed <= 0 ? 'Nhap so lon hon 0' : null;
+  return parsed == null || parsed <= 0 ? 'Nhập số lớn hơn 0' : null;
 }
 
 String? _nonNegativeNumber(String? value) {
   final parsed = double.tryParse(value?.trim() ?? '');
-  return parsed == null || parsed < 0 ? 'Nhap so khong am' : null;
+  return parsed == null || parsed < 0 ? 'Nhập số không âm' : null;
 }
 
 String? _nonNegativeInt(String? value) {
   final parsed = int.tryParse(value?.trim() ?? '');
-  return parsed == null || parsed < 0 ? 'Nhap so nguyen khong am' : null;
+  return parsed == null || parsed < 0 ? 'Nhập số nguyên không âm' : null;
 }
 
 String? _nonNegativeIntOptional(String? value) {
   if (value == null || value.trim().isEmpty) return null;
   final parsed = int.tryParse(value.trim());
-  return parsed == null || parsed < 0 ? 'Nhap so nguyen khong am' : null;
+  return parsed == null || parsed < 0 ? 'Nhập số nguyên không âm' : null;
 }
 
 String? _periodValidator(String? value) {
   final parsed = int.tryParse(value?.trim() ?? '');
   return parsed == null || parsed < 200001 || parsed > 999912
-      ? 'Nhap ky YYYYMM hop le'
+      ? 'Nhập kỳ YYYYMM hợp lệ'
       : null;
 }
 
 String? _positiveInt(String? value) {
   final parsed = int.tryParse(value?.trim() ?? '');
-  return parsed == null || parsed <= 0 ? 'Nhap so nguyen lon hon 0' : null;
+  return parsed == null || parsed <= 0 ? 'Nháp so nguyen lon hon 0' : null;
 }
 
 String _currentPeriod() {

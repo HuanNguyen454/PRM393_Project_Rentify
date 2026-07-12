@@ -1,11 +1,17 @@
 enum PaymentStatusFilter {
   all,
-  paid,
   unpaid,
-  pending,
+  paid,
+  cancelled,
   overdue;
 
-  String? get apiValue => this == PaymentStatusFilter.all ? null : name;
+  String? get apiValue => switch (this) {
+    PaymentStatusFilter.all => null,
+    PaymentStatusFilter.unpaid => 'unpaid',
+    PaymentStatusFilter.paid => 'paid',
+    PaymentStatusFilter.cancelled => 'cancelled',
+    PaymentStatusFilter.overdue => 'overdue',
+  };
 }
 
 class InvoicePaymentStatus {
@@ -25,11 +31,12 @@ class InvoicePaymentStatus {
   static String label(String? status) {
     final normalized = status?.toLowerCase();
     return switch (normalized) {
-      'paid' => 'Da thanh toan',
-      'pending' || 'unpaid' => 'Chua thanh toan',
-      'overdue' => 'Qua han',
-      'cancelled' || 'canceled' => 'Da huy',
-      _ => 'Khong ro',
+      'paid' => 'Đã thanh toán',
+      'pending' || 'unpaid' => 'Chưa thanh toán',
+      'overdue' => 'Quá hạn',
+      'cancelled' || 'canceled' => 'Đã hủy',
+      'draft' => 'Nháp',
+      _ => status?.isNotEmpty == true ? status! : 'Không rõ',
     };
   }
 }

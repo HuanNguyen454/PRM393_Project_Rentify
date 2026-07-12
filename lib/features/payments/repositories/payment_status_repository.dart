@@ -20,7 +20,20 @@ class InvoiceBackedPaymentStatusRepository implements PaymentStatusRepository {
   final InvoiceRepository _invoiceRepository;
 
   @override
-  Future<List<Map<String, dynamic>>> getPaymentStatuses() {
-    return _invoiceRepository.getInvoices();
+  Future<List<Map<String, dynamic>>> getPaymentStatuses() async {
+    final invoices = await _invoiceRepository.getInvoices();
+    return invoices
+        .map(
+          (item) => {
+            'invoiceId': item.invoiceId,
+            'roomName': item.roomName,
+            'propertyName': item.propertyName,
+            'tenantName': item.tenantName,
+            'totalAmount': item.totalAmount,
+            'status': item.status,
+            'dueDate': item.dueDate,
+          },
+        )
+        .toList();
   }
 }

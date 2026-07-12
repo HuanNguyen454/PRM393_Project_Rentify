@@ -42,7 +42,7 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tao khu tro')),
+      appBar: AppBar(title: const Text('Tạo khu trọ')),
       body: AutofillGroup(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -56,14 +56,14 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Thong tin khu tro',
+                        'Thông tin khu trọ',
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Sau khi tao xong, app se chuyen sang man cau hinh phong ban dau.',
+                        'Sau khi tạo xong, app sẽ chuyển sang màn cấu hình phòng ban đầu.',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -75,7 +75,7 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
                         enableInteractiveSelection: true,
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
-                          labelText: 'Ten khu tro',
+                          labelText: 'Tên khu trọ',
                           prefixIcon: Icon(Icons.apartment_outlined),
                         ),
                         validator: _required,
@@ -86,7 +86,7 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
                         enableInteractiveSelection: true,
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
-                          labelText: 'Dia chi',
+                          labelText: 'Địa chỉ',
                           prefixIcon: Icon(Icons.location_on_outlined),
                         ),
                         validator: _required,
@@ -99,7 +99,7 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
                         minLines: 3,
                         maxLines: 5,
                         decoration: const InputDecoration(
-                          labelText: 'Mo ta',
+                          labelText: 'Mô tả',
                           prefixIcon: Icon(Icons.notes_outlined),
                         ),
                       ),
@@ -117,12 +117,12 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.arrow_forward),
-              label: const Text('Tao va cau hinh phong'),
+              label: const Text('Tạo và cấu hình phòng'),
             ),
             const SizedBox(height: 8),
             OutlinedButton(
               onPressed: _isSaving ? null : _cancel,
-              child: const Text('Huy'),
+              child: const Text('Hủy'),
             ),
           ],
         ),
@@ -172,6 +172,6 @@ class _PropertyFormScreenState extends ConsumerState<PropertyFormScreen> {
   }
 
   String? _required(String? value) {
-    return value == null || value.trim().isEmpty ? 'Bat buoc' : null;
+    return value == null || value.trim().isEmpty ? 'Bắt buộc' : null;
   }
 }

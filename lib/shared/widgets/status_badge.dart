@@ -42,6 +42,7 @@ class StatusBadge extends StatelessWidget {
       'active' || 'occupied' || 'paid' => const Color(0xFF10B981),
       'available' || 'empty' => const Color(0xFF0EA5E9),
       'maintenance' => const Color(0xFFF59E0B),
+      'expired' => const Color(0xFF6B594E),
       'deleted' || 'cancelled' || 'canceled' => const Color(0xFFEF4444),
       'pending' || 'overdue' || 'unpaid' => const Color(0xFFF59E0B),
       _ => const Color(0xFF6B594E),
@@ -53,6 +54,7 @@ class StatusBadge extends StatelessWidget {
       'active' || 'occupied' || 'paid' => Icons.check_circle_outline,
       'available' || 'empty' => Icons.meeting_room_outlined,
       'maintenance' => Icons.build_outlined,
+      'expired' => Icons.event_busy_outlined,
       'deleted' || 'cancelled' || 'canceled' => Icons.cancel_outlined,
       'pending' || 'overdue' || 'unpaid' => Icons.schedule_outlined,
       _ => Icons.info_outline,
@@ -61,12 +63,15 @@ class StatusBadge extends StatelessWidget {
 
   String _statusLabel(String value) {
     return switch (value.toLowerCase()) {
-      'active' => 'Dang hoat dong',
-      'occupied' => 'Dang thue',
-      'available' => 'Con trong',
-      'empty' => 'Con trong',
-      'maintenance' => 'Bao tri',
-      'deleted' => 'Da xoa',
+      'active' => 'Đang hoạt động',
+      'occupied' => 'Đang thuê',
+      'available' => 'Còn trống',
+      'empty' => 'Còn trống',
+      'maintenance' => 'Bảo trì',
+      'expired' => 'Hết hạn',
+      'cancelled' || 'canceled' => 'Đã hủy',
+      'deleted' => 'Đã xóa',
+      'pending' => 'Chờ xử lý',
       _ => value,
     };
   }

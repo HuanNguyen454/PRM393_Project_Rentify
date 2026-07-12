@@ -55,7 +55,7 @@ class _RoomConfigureScreenState extends ConsumerState<RoomConfigureScreen> {
     final rooms = ref.watch(roomsProvider(widget.propertyId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Cau hinh phong')),
+      appBar: AppBar(title: const Text('Cấu hình phòng')),
       body: AsyncValueView<RoomManagementResponse>(
         value: rooms,
         data: (data) {
@@ -100,7 +100,7 @@ class _RoomConfigureScreenState extends ConsumerState<RoomConfigureScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.meeting_room_outlined),
-                  label: Text(isUpdateMode ? 'Cap nhat cau truc' : 'Tao phong'),
+                  label: Text(isUpdateMode ? 'Cập nhật cấu trúc' : 'Tạo phòng'),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton(
@@ -109,7 +109,7 @@ class _RoomConfigureScreenState extends ConsumerState<RoomConfigureScreen> {
                       : () => context.go(
                           '/app/properties/${widget.propertyId}/rooms',
                         ),
-                  child: const Text('Huy'),
+                  child: const Text('Hủy'),
                 ),
               ],
             ),
@@ -195,7 +195,7 @@ class _RoomConfigureScreenState extends ConsumerState<RoomConfigureScreen> {
     if (isUpdateMode && roomsPerFloor.every((count) => count == 0)) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Can giu it nhat 1 phong.')));
+      ).showSnackBar(const SnackBar(content: Text('Cần giữ ít nhất 1 phòng.')));
       return;
     }
 
@@ -215,8 +215,8 @@ class _RoomConfigureScreenState extends ConsumerState<RoomConfigureScreen> {
       ref.invalidate(roomsProvider(widget.propertyId));
       if (!mounted) return;
       final message = isUpdateMode
-          ? 'Da cap nhat: them ${result.createdCount}, xoa ${result.deletedCount}.'
-          : 'Da tao ${result.createdCount} phong.';
+          ? 'Đã cập nhật: thêm ${result.createdCount}, xóa ${result.deletedCount}.'
+          : 'Đã tạo ${result.createdCount} phòng.';
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(message)));
@@ -260,8 +260,8 @@ class _Header extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     isUpdateMode
-                        ? 'Cap nhat cau truc phong hien co'
-                        : 'Tao phong ban dau cho khu tro moi',
+                        ? 'Cập nhật cấu trúc phòng hiện có'
+                        : 'Tạo phòng ban đầu cho khu trọ mới',
                   ),
                 ],
               ),
@@ -295,8 +295,8 @@ class _StructureCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SectionHeader(
-              title: 'Cau truc toa nha',
-              subtitle: 'Nhap so tang va so phong mac dinh moi tang',
+              title: 'Cấu trúc tòa nhà',
+              subtitle: 'Nhập số tầng và số phòng mặc định mỗi tầng',
             ),
             const SizedBox(height: 14),
             Row(
@@ -304,7 +304,7 @@ class _StructureCard extends StatelessWidget {
                 Expanded(
                   child: _NumberField(
                     controller: floorController,
-                    label: 'So tang',
+                    label: 'Số tầng',
                     onChanged: onFloorChanged,
                     validator: _floorValidator,
                   ),
@@ -313,7 +313,7 @@ class _StructureCard extends StatelessWidget {
                 Expanded(
                   child: _NumberField(
                     controller: defaultRoomsController,
-                    label: 'So phong mac dinh moi tang',
+                    label: 'Số phòng mặc định mỗi tầng',
                     onChanged: onDefaultRoomsChanged,
                     validator: _positiveRoomValidator,
                   ),
@@ -345,8 +345,8 @@ class _FloorConfigCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SectionHeader(
-              title: 'Cau hinh chi tiet tung tang',
-              subtitle: 'Co the chinh rieng so phong cho tung tang',
+              title: 'Cấu hình chi tiết từng tầng',
+              subtitle: 'Có thể chỉnh riêng số phòng cho từng tầng',
             ),
             const SizedBox(height: 12),
             for (var index = 0; index < controllers.length; index++) ...[
@@ -385,7 +385,7 @@ class _FloorRow extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Text(
-            'Tang $floorNumber',
+            'Tầng $floorNumber',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ),
@@ -393,7 +393,7 @@ class _FloorRow extends StatelessWidget {
           width: 120,
           child: _NumberField(
             controller: controller,
-            label: 'So phong',
+            label: 'Số phòng',
             validator: validator,
           ),
         ),
@@ -414,7 +414,7 @@ class _RentCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: _NumberField(
           controller: controller,
-          label: 'Gia thue mac dinh',
+          label: 'Giá thuê mặc định',
           suffixText: 'VND',
           validator: _rentValidator,
         ),
@@ -439,7 +439,7 @@ class _RulesCard extends StatelessWidget {
       final roomCount = roomsPerFloor[floor - 1];
       if (roomCount > 0) {
         examples.add(
-          'Tang $floor, phong $roomCount -> $floor${roomCount.toString().padLeft(2, '0')}',
+          'Tầng $floor, phòng $roomCount -> $floor${roomCount.toString().padLeft(2, '0')}',
         );
       }
     }
@@ -452,12 +452,12 @@ class _RulesCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SectionHeader(
-              title: 'Quy tac danh so',
-              subtitle: 'He thong dung dinh dang [Tang][Phong]',
+              title: 'Quy tắc đánh số',
+              subtitle: 'Hệ thống dùng định dạng [Tầng][Phòng]',
             ),
             const SizedBox(height: 10),
             if (examples.isEmpty)
-              const Text('Chua co phong de minh hoa.')
+              const Text('Chưa có phòng để minh họa.')
             else
               for (final example in examples) ...[
                 Text(
@@ -506,25 +506,25 @@ class _NumberField extends StatelessWidget {
 String? _floorValidator(String? value) {
   final parsed = int.tryParse(value?.trim() ?? '');
   return parsed == null || parsed < 1 || parsed > 50
-      ? 'Nhap tu 1 den 50'
+      ? 'Nhập từ 1 đến 50'
       : null;
 }
 
 String? _positiveRoomValidator(String? value) {
   final parsed = int.tryParse(value?.trim() ?? '');
   return parsed == null || parsed < 1 || parsed > 50
-      ? 'Nhap tu 1 den 50'
+      ? 'Nhập từ 1 đến 50'
       : null;
 }
 
 String? _nonNegativeRoomValidator(String? value) {
   final parsed = int.tryParse(value?.trim() ?? '');
   return parsed == null || parsed < 0 || parsed > 50
-      ? 'Nhap tu 0 den 50'
+      ? 'Nháp tu 0 den 50'
       : null;
 }
 
 String? _rentValidator(String? value) {
   final parsed = double.tryParse(value?.trim() ?? '');
-  return parsed == null || parsed <= 0 ? 'Gia thue phai lon hon 0' : null;
+  return parsed == null || parsed <= 0 ? 'Giá thuê phải lớn hơn 0' : null;
 }

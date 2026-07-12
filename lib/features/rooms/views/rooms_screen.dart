@@ -38,11 +38,11 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
 
     if (id == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Quan ly phong')),
+        appBar: AppBar(title: const Text('Quản lý phòng')),
         body: const AppEmptyState(
-          title: 'Chon khu tro truoc',
+          title: 'Chọn khu trọ trước',
           message:
-              'Vao Quan ly khu tro va chon mot khu tro de xem danh sach phong.',
+              'Vào Quản lý khu trọ và chọn một khu trọ để xem danh sách phòng.',
           icon: Icons.meeting_room_outlined,
         ),
       );
@@ -52,10 +52,10 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Quan ly phong'),
+        title: const Text('Quản lý phòng'),
         actions: [
           IconButton(
-            tooltip: 'Cau hinh phong',
+            tooltip: 'Cấu hình phòng',
             onPressed: () => context.go('/app/properties/$id/rooms/configure'),
             icon: const Icon(Icons.tune_outlined),
           ),
@@ -66,14 +66,14 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
           final data = rooms.asData?.value;
           if (data == null) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Dang tai du lieu phong')),
+              const SnackBar(content: Text('Đang tải dữ liệu phòng')),
             );
             return;
           }
           _openRoomForm(context, id, data);
         },
         icon: const Icon(Icons.add),
-        label: const Text('Phong'),
+        label: const Text('Phòng'),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(roomsProvider(id).future),
@@ -97,7 +97,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                   controller: _searchController,
                   decoration: const InputDecoration(
                     prefixIcon: Icon(Icons.search),
-                    labelText: 'Tim phong hoac khach thue',
+                    labelText: 'Tìm phòng hoặc khách thuê',
                   ),
                   onChanged: (value) => setState(() => _query = value),
                 ),
@@ -109,22 +109,22 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                       ButtonSegment(
                         value: RoomFilter.all,
                         icon: Icon(Icons.grid_view_outlined),
-                        label: Text('Tat ca'),
+                        label: Text('Tất cả'),
                       ),
                       ButtonSegment(
                         value: RoomFilter.available,
                         icon: Icon(Icons.meeting_room_outlined),
-                        label: Text('Trong'),
+                        label: Text('Trống'),
                       ),
                       ButtonSegment(
                         value: RoomFilter.occupied,
                         icon: Icon(Icons.people_outline),
-                        label: Text('Dang thue'),
+                        label: Text('Đang thuê'),
                       ),
                       ButtonSegment(
                         value: RoomFilter.maintenance,
                         icon: Icon(Icons.build_outlined),
-                        label: Text('Bao tri'),
+                        label: Text('Bảo trì'),
                       ),
                     ],
                     selected: {_filter},
@@ -135,14 +135,14 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                 ),
                 const SizedBox(height: 18),
                 SectionHeader(
-                  title: 'So do phong',
-                  subtitle: '$visibleCount phong hien thi',
+                  title: 'Sơ đồ phòng',
+                  subtitle: '$visibleCount phòng hiển thị',
                 ),
                 const SizedBox(height: 8),
                 if (floors.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 80),
-                    child: Center(child: Text('Khong co phong phu hop.')),
+                    child: Center(child: Text('Không có phòng phù hợp.')),
                   )
                 else
                   for (final floor in floors)
@@ -216,7 +216,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Thao tac thanh cong')));
+      ).showSnackBar(const SnackBar(content: Text('Thao tác thành công')));
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
@@ -297,24 +297,24 @@ class _StatsGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       children: [
         MetricTile(
-          label: 'Tong phong',
+          label: 'Tổng phòng',
           value: '${stats.totalRooms}',
           icon: Icons.meeting_room_outlined,
         ),
         MetricTile(
-          label: 'Dang thue',
+          label: 'Đang thuê',
           value: '${stats.rentedRooms}',
           icon: Icons.people_outline,
           color: const Color(0xFF10B981),
         ),
         MetricTile(
-          label: 'Con trong',
+          label: 'Còn trống',
           value: '${stats.emptyRooms}',
           icon: Icons.door_front_door_outlined,
           color: const Color(0xFF0EA5E9),
         ),
         MetricTile(
-          label: 'Bao tri',
+          label: 'Bảo trì',
           value: '${stats.maintenanceRooms}',
           icon: Icons.build_outlined,
           color: const Color(0xFFF59E0B),
@@ -340,8 +340,8 @@ class _FloorSection extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SectionHeader(
-              title: 'Tang ${floor.floorNumber}',
-              subtitle: '${floor.rooms.length} phong',
+              title: 'Tầng ${floor.floorNumber}',
+              subtitle: '${floor.rooms.length} phòng',
             ),
             const SizedBox(height: 10),
             for (final room in floor.rooms) ...[
@@ -395,7 +395,7 @@ class _RoomCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              room.tenantName ?? 'Chua co khach thue',
+              room.tenantName ?? 'Chưa có khách thuê',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -504,14 +504,14 @@ class _RoomFormDialogState extends State<_RoomFormDialog> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Tao phong',
+                              'Tạo phòng',
                               style: theme.textTheme.headlineSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Chon tang hien co, dat ten phong va tai anh phong neu co.',
+                              'Chọn tầng hien co, dat ten phòng va tai anh phòng neu co.',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
@@ -539,7 +539,7 @@ class _RoomFormDialogState extends State<_RoomFormDialog> {
                                     .map(
                                       (floor) => DropdownMenuItem(
                                         value: floor,
-                                        child: Text('Tang $floor'),
+                                        child: Text('Tầng $floor'),
                                       ),
                                     )
                                     .toList(),
@@ -551,10 +551,10 @@ class _RoomFormDialogState extends State<_RoomFormDialog> {
                               TextFormField(
                                 controller: _nameController,
                                 decoration: InputDecoration(
-                                  labelText: 'Ten phong moi',
+                                  labelText: 'Tên phòng mới',
                                   hintText: suggestion.isEmpty
-                                      ? 'Vi du: 101 hoac VIP 1'
-                                      : 'Vi du: $suggestion hoac VIP 1',
+                                      ? 'Ví dụ: 101 hoac VIP 1'
+                                      : 'Ví dụ: $suggestion hoac VIP 1',
                                   prefixIcon: const Icon(
                                     Icons.door_front_door_outlined,
                                   ),
@@ -570,7 +570,7 @@ class _RoomFormDialogState extends State<_RoomFormDialog> {
                                 controller: _rentController,
                                 keyboardType: TextInputType.number,
                                 decoration: const InputDecoration(
-                                  labelText: 'Gia thue (VND/thang)',
+                                  labelText: 'Giá thuê (VND/tháng)',
                                   prefixIcon: Icon(Icons.payments_outlined),
                                   suffixText: 'VND',
                                 ),
@@ -580,7 +580,7 @@ class _RoomFormDialogState extends State<_RoomFormDialog> {
                                 controller: _maxController,
                                 keyboardType: TextInputType.number,
                                 decoration: const InputDecoration(
-                                  labelText: 'So nguoi o toi da',
+                                  labelText: 'Số người ở tối đa',
                                   prefixIcon: Icon(Icons.people_outline),
                                 ),
                                 validator: _maxOccupants,
@@ -608,7 +608,7 @@ class _RoomFormDialogState extends State<_RoomFormDialog> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    'Ten goi y cho tang $_selectedFloor: ${suggestion.isEmpty ? '101' : suggestion}',
+                                    'Tên gợi ý cho tầng $_selectedFloor: ${suggestion.isEmpty ? '101' : suggestion}',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: const Color(0xFF994200),
                                       fontWeight: FontWeight.w700,
@@ -626,8 +626,8 @@ class _RoomFormDialogState extends State<_RoomFormDialog> {
                               icon: const Icon(Icons.image_outlined),
                               label: Text(
                                 _imagePaths.isEmpty
-                                    ? 'Chon anh phong'
-                                    : '${_imagePaths.length} anh da chon',
+                                    ? 'Chọn ảnh phòng'
+                                    : '${_imagePaths.length} ảnh đã chọn',
                               ),
                             ),
                           ),
@@ -641,13 +641,13 @@ class _RoomFormDialogState extends State<_RoomFormDialog> {
                     children: [
                       TextButton(
                         onPressed: () => Navigator.pop(context),
-                        child: const Text('Huy'),
+                        child: const Text('Hủy'),
                       ),
                       const SizedBox(width: 10),
                       FilledButton.icon(
                         onPressed: _submit,
                         icon: const Icon(Icons.check_circle_outline),
-                        label: const Text('Xac nhan them'),
+                        label: const Text('Xác nhận thêm'),
                       ),
                     ],
                   ),
@@ -707,25 +707,25 @@ class _RoomFormDialogState extends State<_RoomFormDialog> {
 
   String? _roomName(String? value) {
     final trimmed = value?.trim() ?? '';
-    if (trimmed.isEmpty) return 'Ten phong moi la bat buoc';
-    if (trimmed.length > 50) return 'Ten phong toi da 50 ky tu';
+    if (trimmed.isEmpty) return 'Tên phòng mới là bắt buộc';
+    if (trimmed.length > 50) return 'Tên phòng tối đa 50 ký tự';
     return null;
   }
 
   String? _rentPrice(String? value) {
     final parsed = double.tryParse(value?.trim() ?? '');
-    if (parsed == null) return 'Nhap gia thue hop le';
+    if (parsed == null) return 'Nhập giá thuê hợp lệ';
     if (parsed < 100000 || parsed > 999999999) {
-      return 'Gia thue phai trong khoang 100000 den 999999999';
+      return 'Giá thuê phải trong khoảng 100000 den 999999999';
     }
     return null;
   }
 
   String? _maxOccupants(String? value) {
     final parsed = int.tryParse(value?.trim() ?? '');
-    if (parsed == null) return 'Nhap so nguoi hop le';
+    if (parsed == null) return 'Nhập số người hợp lệ';
     if (parsed < 1 || parsed > 20) {
-      return 'So nguoi o toi da phai trong khoang 1 den 20';
+      return 'Số người ở tối đa phải trong khoảng 1 den 20';
     }
     return null;
   }
@@ -879,7 +879,7 @@ class _FloorChip extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text(
-            'Tang $floor',
+            'Tầng $floor',
             style: const TextStyle(
               color: Color(0xFFD46211),
               fontWeight: FontWeight.w700,

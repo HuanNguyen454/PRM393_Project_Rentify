@@ -6,11 +6,11 @@ class ResetPasswordScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Khoi phuc mat khau')),
+      appBar: AppBar(title: const Text('Khôi phục mật khẩu')),
       body: const Padding(
         padding: EdgeInsets.all(24),
         child: Text(
-          'Repository da ket noi forgot-password va reset-password. Team se bo sung form OTP tai day.',
+          'Repository đã kết nối forgot-password và reset-password. Team sẽ bổ sung form OTP tại đây.',
         ),
       ),
     );

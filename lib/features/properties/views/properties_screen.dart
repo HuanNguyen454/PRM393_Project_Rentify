@@ -33,10 +33,10 @@ class _PropertiesScreenState extends ConsumerState<PropertiesScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Quan ly khu tro'),
+        title: const Text('Quản lý khu trọ'),
         actions: [
           IconButton(
-            tooltip: 'Khoi phuc bang ID',
+            tooltip: 'Khôi phục bằng ID',
             onPressed: () => _restoreById(context),
             icon: const Icon(Icons.restore_outlined),
           ),
@@ -45,7 +45,7 @@ class _PropertiesScreenState extends ConsumerState<PropertiesScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/app/properties/new'),
         icon: const Icon(Icons.add),
-        label: const Text('Khu tro'),
+        label: const Text('Khu trọ'),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(propertiesProvider.future),
@@ -63,14 +63,14 @@ class _PropertiesScreenState extends ConsumerState<PropertiesScreen> {
                   controller: _searchController,
                   decoration: const InputDecoration(
                     prefixIcon: Icon(Icons.search),
-                    labelText: 'Tim khu tro theo ten hoac dia chi',
+                    labelText: 'Tìm khu trọ theo tên hoặc địa chỉ',
                   ),
                   onChanged: (value) => setState(() => _query = value),
                 ),
                 const SizedBox(height: 18),
                 SectionHeader(
-                  title: 'Danh sach khu tro',
-                  subtitle: '${items.length} ket qua',
+                  title: 'Danh sách khu trọ',
+                  subtitle: '${items.length} kết quả',
                 ),
                 const SizedBox(height: 10),
                 if (items.isEmpty)
@@ -111,8 +111,8 @@ class _PropertiesScreenState extends ConsumerState<PropertiesScreen> {
   ) async {
     final confirmed = await _confirm(
       context,
-      title: 'Xoa khu tro?',
-      message: 'Khu tro se bi xoa mem va co the khoi phuc bang ID.',
+      title: 'Xóa khu trọ?',
+      message: 'Khu trọ sẽ bị xóa mềm và có thể khôi phục bằng ID.',
     );
     if (!confirmed || !context.mounted) return;
     await _runAction(
@@ -150,11 +150,11 @@ class _PropertiesScreenState extends ConsumerState<PropertiesScreen> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Huy'),
+                child: const Text('Hủy'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Dong y'),
+                child: const Text('Đồng ý'),
               ),
             ],
           ),
@@ -171,7 +171,7 @@ class _PropertiesScreenState extends ConsumerState<PropertiesScreen> {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Thao tac thanh cong')));
+      ).showSnackBar(const SnackBar(content: Text('Thao tác thành công')));
     } catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(
@@ -197,24 +197,24 @@ class _SummaryGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       children: [
         MetricTile(
-          label: 'Khu tro',
+          label: 'Khu trọ',
           value: '${summary.totalProperties}',
           icon: Icons.apartment_outlined,
         ),
         MetricTile(
-          label: 'Tong phong',
+          label: 'Tổng phòng',
           value: '${summary.totalRooms}',
           icon: Icons.meeting_room_outlined,
           color: const Color(0xFF994200),
         ),
         MetricTile(
-          label: 'Dang thue',
+          label: 'Đang thuê',
           value: '${summary.occupiedRooms}',
           icon: Icons.people_outline,
           color: const Color(0xFF10B981),
         ),
         MetricTile(
-          label: 'Lap day',
+          label: 'Lấp đầy',
           value: '${summary.occupancyRate.toStringAsFixed(0)}%',
           icon: Icons.trending_up,
           color: const Color(0xFFF59E0B),
@@ -304,15 +304,15 @@ class _PropertyCard extends StatelessWidget {
                     itemBuilder: (context) => const [
                       PopupMenuItem(
                         value: _PropertyAction.open,
-                        child: Text('Xem phong'),
+                        child: Text('Xem phòng'),
                       ),
                       PopupMenuItem(
                         value: _PropertyAction.edit,
-                        child: Text('Sua'),
+                        child: Text('Sửa'),
                       ),
                       PopupMenuItem(
                         value: _PropertyAction.delete,
-                        child: Text('Xoa'),
+                        child: Text('Xóa'),
                       ),
                     ],
                   ),
@@ -323,7 +323,7 @@ class _PropertyCard extends StatelessWidget {
                 children: [
                   StatusBadge(label: property.status),
                   const SizedBox(width: 8),
-                  Text('${property.totalRooms} phong'),
+                  Text('${property.totalRooms} phòng'),
                   const Spacer(),
                   Text('${property.occupancyRate.toStringAsFixed(0)}%'),
                 ],
@@ -345,7 +345,7 @@ class _EmptyPropertyList extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Padding(
       padding: EdgeInsets.symmetric(vertical: 80),
-      child: Center(child: Text('Chua co khu tro phu hop.')),
+      child: Center(child: Text('Chưa có khu trọ phù hợp.')),
     );
   }
 }
@@ -369,7 +369,7 @@ class _RestorePropertyDialogState extends State<_RestorePropertyDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Khoi phuc khu tro'),
+      title: const Text('Khôi phục khu trọ'),
       content: TextField(
         controller: _controller,
         keyboardType: TextInputType.number,
@@ -378,12 +378,12 @@ class _RestorePropertyDialogState extends State<_RestorePropertyDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Huy'),
+          child: const Text('Hủy'),
         ),
         FilledButton(
           onPressed: () =>
               Navigator.pop(context, int.tryParse(_controller.text.trim())),
-          child: const Text('Khoi phuc'),
+          child: const Text('Khôi phục'),
         ),
       ],
     );

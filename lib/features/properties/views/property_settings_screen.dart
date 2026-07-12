@@ -43,9 +43,9 @@ class _PropertySettingsScreenState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Cai dat khu tro'),
+        title: const Text('Cài đặt khu trọ'),
         leading: IconButton(
-          tooltip: 'Quay lai',
+          tooltip: 'Quay lại',
           onPressed: _cancel,
           icon: const Icon(Icons.arrow_back),
         ),
@@ -74,12 +74,12 @@ class _PropertySettingsScreenState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SectionHeader(
-                        title: 'Phi mac dinh',
-                        subtitle: 'Ap dung cho cac phong trong khu tro',
+                        title: 'Phí mặc định',
+                        subtitle: 'Áp dụng cho các phòng trong khu trọ',
                         action: FilledButton.icon(
                           onPressed: () => _openFeeDialog(),
                           icon: const Icon(Icons.add),
-                          label: const Text('Phi'),
+                          label: const Text('Phí'),
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -90,7 +90,7 @@ class _PropertySettingsScreenState
                             return const Padding(
                               padding: EdgeInsets.symmetric(vertical: 24),
                               child: Center(
-                                child: Text('Chua co cau hinh phi mac dinh.'),
+                                child: Text('Chưa có cấu hình phí mặc định.'),
                               ),
                             );
                           }
@@ -146,7 +146,7 @@ class _PropertySettingsScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Da cap nhat khu tro')));
+      ).showSnackBar(const SnackBar(content: Text('Đã cập nhật khu trọ')));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -178,7 +178,7 @@ class _PropertySettingsScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Da luu cau hinh phi')));
+      ).showSnackBar(const SnackBar(content: Text('Đã lưu cấu hình phí')));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -192,16 +192,16 @@ class _PropertySettingsScreenState
         await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('Xoa cau hinh phi?'),
+            title: const Text('Xóa cấu hình phí?'),
             content: Text(fee.feeTypeName),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Huy'),
+                child: const Text('Hủy'),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Xoa'),
+                child: const Text('Xóa'),
               ),
             ],
           ),
@@ -261,25 +261,25 @@ class _InfoForm extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SectionHeader(
-                title: 'Thong tin khu tro',
-                subtitle: 'Cap nhat ten, dia chi va mo ta',
+                title: 'Thông tin khu trọ',
+                subtitle: 'Cập nhật tên, địa chỉ và mô tả',
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: nameController,
-                decoration: const InputDecoration(labelText: 'Ten khu tro'),
+                decoration: const InputDecoration(labelText: 'Tên khu trọ'),
                 validator: _required,
               ),
               const SizedBox(height: 10),
               TextFormField(
                 controller: addressController,
-                decoration: const InputDecoration(labelText: 'Dia chi'),
+                decoration: const InputDecoration(labelText: 'Địa chỉ'),
                 validator: _required,
               ),
               const SizedBox(height: 10),
               TextFormField(
                 controller: descriptionController,
-                decoration: const InputDecoration(labelText: 'Mo ta'),
+                decoration: const InputDecoration(labelText: 'Mô tả'),
                 minLines: 2,
                 maxLines: 4,
               ),
@@ -292,12 +292,12 @@ class _InfoForm extends StatelessWidget {
                   children: [
                     OutlinedButton(
                       onPressed: isSaving ? null : onCancel,
-                      child: const Text('Huy'),
+                      child: const Text('Hủy'),
                     ),
                     FilledButton.icon(
                       onPressed: isSaving ? null : onSave,
                       icon: const Icon(Icons.save_outlined),
-                      label: const Text('Luu'),
+                      label: const Text('Lưu'),
                     ),
                   ],
                 ),
@@ -337,12 +337,12 @@ class _FeeTile extends StatelessWidget {
                 : fee.baseAmount.toStringAsFixed(0),
           ),
           IconButton(
-            tooltip: 'Sua',
+            tooltip: 'Sửa',
             onPressed: onEdit,
             icon: const Icon(Icons.edit_outlined),
           ),
           IconButton(
-            tooltip: 'Xoa',
+            tooltip: 'Xóa',
             onPressed: onDelete,
             icon: const Icon(Icons.delete_outline),
           ),
@@ -397,7 +397,7 @@ class _PropertyFeeDialogState extends State<_PropertyFeeDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.fee == null ? 'Them phi' : 'Sua phi'),
+      title: Text(widget.fee == null ? 'Thêm phí' : 'Sửa phí'),
       content: Form(
         key: _formKey,
         child: SingleChildScrollView(
@@ -406,7 +406,7 @@ class _PropertyFeeDialogState extends State<_PropertyFeeDialog> {
             children: [
               TextFormField(
                 controller: _nameController,
-                decoration: const InputDecoration(labelText: 'Ten phi'),
+                decoration: const InputDecoration(labelText: 'Tên phí'),
                 validator: _required,
               ),
               const SizedBox(height: 10),
@@ -414,14 +414,14 @@ class _PropertyFeeDialogState extends State<_PropertyFeeDialog> {
                 controller: _feeTypeIdController,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
-                  labelText: 'Fee type ID (0 neu tao ten moi)',
+                  labelText: 'Fee type ID (0 nếu tạo tên mới)',
                 ),
                 validator: _nonNegativeInt,
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 initialValue: _method,
-                decoration: const InputDecoration(labelText: 'Cach tinh'),
+                decoration: const InputDecoration(labelText: 'Cách tính'),
                 items: const [
                   DropdownMenuItem(value: 'per_room', child: Text('Per room')),
                   DropdownMenuItem(
@@ -439,14 +439,14 @@ class _PropertyFeeDialogState extends State<_PropertyFeeDialog> {
               TextFormField(
                 controller: _unitController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Don gia'),
+                decoration: const InputDecoration(labelText: 'Đơn giá'),
                 validator: _nonNegativeNumber,
               ),
               const SizedBox(height: 10),
               TextFormField(
                 controller: _baseController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Phi co dinh'),
+                decoration: const InputDecoration(labelText: 'Phí cố định'),
                 validator: _nonNegativeNumber,
               ),
             ],
@@ -456,7 +456,7 @@ class _PropertyFeeDialogState extends State<_PropertyFeeDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Huy'),
+          child: const Text('Hủy'),
         ),
         FilledButton(
           onPressed: () {
@@ -476,7 +476,7 @@ class _PropertyFeeDialogState extends State<_PropertyFeeDialog> {
               ),
             );
           },
-          child: const Text('Luu'),
+          child: const Text('Lưu'),
         ),
       ],
     );
@@ -484,15 +484,15 @@ class _PropertyFeeDialogState extends State<_PropertyFeeDialog> {
 }
 
 String? _required(String? value) {
-  return value == null || value.trim().isEmpty ? 'Bat buoc' : null;
+  return value == null || value.trim().isEmpty ? 'Bắt buộc' : null;
 }
 
 String? _nonNegativeInt(String? value) {
   final parsed = int.tryParse(value?.trim() ?? '');
-  return parsed == null || parsed < 0 ? 'Nhap so khong am' : null;
+  return parsed == null || parsed < 0 ? 'Nhập số không âm' : null;
 }
 
 String? _nonNegativeNumber(String? value) {
   final parsed = double.tryParse(value?.trim() ?? '');
-  return parsed == null || parsed < 0 ? 'Nhap so khong am' : null;
+  return parsed == null || parsed < 0 ? 'Nhập số không âm' : null;
 }
