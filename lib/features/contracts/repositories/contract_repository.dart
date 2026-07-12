@@ -1,29 +1,32 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
+import '../models/contract_models.dart';
 
 final contractRepositoryProvider = Provider<ContractRepository>((ref) {
   return ApiContractRepository(ref.watch(apiClientProvider));
 });
 
 abstract class ContractRepository {
-  Future<List<Map<String, dynamic>>> getContracts({
+  Future<List<ContractListItem>> getContracts({
     int? propertyId,
     String? status,
     bool expiringOnly = false,
   });
 
-  Future<List<Map<String, dynamic>>> getHistory({
+  Future<List<ContractListItem>> getHistory({
     int? propertyId,
     int? roomId,
     int? tenantId,
     String? status,
   });
 
-  Future<Map<String, dynamic>> getDetail(int id);
-  Future<Map<String, dynamic>> createContract(Map<String, dynamic> data);
-  Future<Map<String, dynamic>> endContract(int id);
-  Future<Map<String, dynamic>> renewContract(int id, Map<String, dynamic> data);
+  Future<ContractDetail> getDetail(int id);
+  Future<ContractMutationResult> endContract(int id);
+  Future<ContractMutationResult> renewContract(
+    int id,
+    RenewContractRequest data,
+  );
 }
 
 class ApiContractRepository implements ContractRepository {
@@ -32,7 +35,7 @@ class ApiContractRepository implements ContractRepository {
   final ApiClient _apiClient;
 
   @override
-  Future<List<Map<String, dynamic>>> getContracts({
+  Future<List<ContractListItem>> getContracts({
     int? propertyId,
     String? status,
     bool expiringOnly = false,
@@ -49,7 +52,7 @@ class ApiContractRepository implements ContractRepository {
   }
 
   @override
-  Future<List<Map<String, dynamic>>> getHistory({
+  Future<List<ContractListItem>> getHistory({
     int? propertyId,
     int? roomId,
     int? tenantId,
@@ -68,35 +71,37 @@ class ApiContractRepository implements ContractRepository {
   }
 
   @override
-  Future<Map<String, dynamic>> getDetail(int id) {
-    return _apiClient.get<Map<String, dynamic>>('api/contracts/$id');
-  }
-
-  @override
-  Future<Map<String, dynamic>> createContract(Map<String, dynamic> data) {
-    return _apiClient.post<Map<String, dynamic>>('api/contracts', data: data);
-  }
-
-  @override
-  Future<Map<String, dynamic>> endContract(int id) {
-    return _apiClient.post<Map<String, dynamic>>('api/contracts/$id/end');
-  }
-
-  @override
-  Future<Map<String, dynamic>> renewContract(
-    int id,
-    Map<String, dynamic> data,
-  ) {
-    return _apiClient.post<Map<String, dynamic>>(
-      'api/contracts/$id/renew',
-      data: data,
+  Future<ContractDetail> getDetail(int id) async {
+    final response = await _apiClient.get<Map<String, dynamic>>(
+      'api/contracts/$id',
     );
+    return ContractDetail.fromJson(response);
   }
 
-  List<Map<String, dynamic>> _asList(List<dynamic> response) {
+  @override
+  Future<ContractMutationResult> endContract(int id) async {
+    final response = await _apiClient.post<Map<String, dynamic>>(
+      'api/contracts/$id/end',
+    );
+    return ContractMutationResult.fromJson(response);
+  }
+
+  @override
+  Future<ContractMutationResult> renewContract(
+    int id,
+    RenewContractRequest data,
+  ) async {
+    final response = await _apiClient.post<Map<String, dynamic>>(
+      'api/contracts/$id/renew',
+      data: data.toJson(),
+    );
+    return ContractMutationResult.fromJson(response);
+  }
+
+  List<ContractListItem> _asList(List<dynamic> response) {
     return response
         .whereType<Map>()
-        .map((item) => item.cast<String, dynamic>())
+        .map((item) => ContractListItem.fromJson(item.cast<String, dynamic>()))
         .toList();
   }
 }

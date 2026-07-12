@@ -112,7 +112,7 @@ class ApiClient {
       final message =
           _extractMessage(responseData) ??
           error.message ??
-          'Khong the ket noi den API.';
+          'Không thể kết nối đến API.';
       throw AppException(message, statusCode: error.response?.statusCode);
     }
   }

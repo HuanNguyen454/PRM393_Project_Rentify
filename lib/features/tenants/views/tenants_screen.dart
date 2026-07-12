@@ -39,8 +39,8 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
       appBar: AppBar(
         title: Text(
           widget.propertyId == null
-              ? 'Quan ly khach thue'
-              : 'Khach thue khu tro',
+              ? 'Quản lý khách thuê'
+              : 'Khách thuê khu trọ',
         ),
       ),
       body: RefreshIndicator(
@@ -75,24 +75,24 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                   physics: const NeverScrollableScrollPhysics(),
                   children: [
                     MetricTile(
-                      label: 'Tong khach',
+                      label: 'Tổng khách',
                       value: '${items.length}',
                       icon: Icons.people_outline,
                     ),
                     MetricTile(
-                      label: 'Dai dien HD',
+                      label: 'Đại diện HĐ',
                       value: '$primaryCount',
                       icon: Icons.star_outline,
                       color: const Color(0xFFD46211),
                     ),
                     MetricTile(
-                      label: 'Da tam tru',
+                      label: 'Đã tạm trú',
                       value: '$registeredCount',
                       icon: Icons.verified_outlined,
                       color: const Color(0xFF10B981),
                     ),
                     MetricTile(
-                      label: 'Phong co khach',
+                      label: 'Phòng có khách',
                       value: '$roomCount',
                       icon: Icons.meeting_room_outlined,
                       color: const Color(0xFFF59E0B),
@@ -104,7 +104,7 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                   controller: _searchController,
                   decoration: const InputDecoration(
                     prefixIcon: Icon(Icons.search),
-                    labelText: 'Tim theo ten, SDT, email, phong',
+                    labelText: 'Tìm theo tên, SĐT, email, phòng',
                   ),
                   onChanged: (value) => setState(() => _query = value),
                 ),
@@ -116,22 +116,22 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                       ButtonSegment(
                         value: TenantFilter.all,
                         icon: Icon(Icons.people_outline),
-                        label: Text('Tat ca'),
+                        label: Text('Tất cả'),
                       ),
                       ButtonSegment(
                         value: TenantFilter.primary,
                         icon: Icon(Icons.star_outline),
-                        label: Text('Dai dien'),
+                        label: Text('Đại diện'),
                       ),
                       ButtonSegment(
                         value: TenantFilter.registered,
                         icon: Icon(Icons.verified_outlined),
-                        label: Text('Tam tru'),
+                        label: Text('Tạm trú'),
                       ),
                       ButtonSegment(
                         value: TenantFilter.unregistered,
                         icon: Icon(Icons.info_outline),
-                        label: Text('Chua tam tru'),
+                        label: Text('Chưa tạm trú'),
                       ),
                     ],
                     selected: {_filter},
@@ -142,8 +142,8 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                 ),
                 const SizedBox(height: 18),
                 SectionHeader(
-                  title: 'Danh sach khach thue',
-                  subtitle: '${filtered.length} ket qua',
+                  title: 'Danh sách khách thuê',
+                  subtitle: '${filtered.length} kết quả',
                 ),
                 const SizedBox(height: 10),
                 if (filtered.isEmpty)
@@ -151,7 +151,7 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                     padding: EdgeInsets.symmetric(vertical: 80),
                     child: Center(
                       child: Text(
-                        'Chua co khach thue phu hop. Khach thue duoc tao qua luong Cho thue phong.',
+                        'Chưa có khách thuê phù hợp. Khách thuê được tạo qua luồng Cho thuê phòng.',
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -239,12 +239,12 @@ class _TenantCard extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           tenant.roomName == null
-                              ? 'Chua gan phong'
+                              ? 'Chưa gán phòng'
                               : [
                                   if (tenant.propertyName != null)
                                     tenant.propertyName,
                                   if (tenant.floorNumber != null)
-                                    'Tang ${tenant.floorNumber}',
+                                    'Tầng ${tenant.floorNumber}',
                                   tenant.roomName,
                                 ].join(' - '),
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -263,7 +263,7 @@ class _TenantCard extends StatelessWidget {
                 runSpacing: 8,
                 children: [
                   StatusBadge(
-                    label: tenant.isPrimary ? 'Dai dien' : 'Thanh vien',
+                    label: tenant.isPrimary ? 'Đại diện' : 'Thành viên',
                     icon: tenant.isPrimary
                         ? Icons.star_outline
                         : Icons.person_outline,
@@ -273,8 +273,8 @@ class _TenantCard extends StatelessWidget {
                   ),
                   StatusBadge(
                     label: tenant.isTemporaryResidenceRegistered
-                        ? 'Da tam tru'
-                        : 'Chua tam tru',
+                        ? 'Đã tạm trú'
+                        : 'Chưa tạm trú',
                     icon: tenant.isTemporaryResidenceRegistered
                         ? Icons.verified_outlined
                         : Icons.info_outline,

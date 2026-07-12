@@ -9,11 +9,11 @@ class PaymentsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Theo doi thanh toan')),
+      appBar: AppBar(title: const Text('Theo dõi thanh toán')),
       body: const AppEmptyState(
-        title: 'Theo doi qua hoa don',
+        title: 'Theo dõi qua hóa đơn',
         message:
-            'Backend hien co chua co payment controller rieng. Trang nay se noi API thanh toan that khi nhom cung cap endpoint.',
+            'Backend hiện có chưa có payment controller riêng. Trang này sẽ nối API thanh toán thật khi nhóm cung cấp endpoint.',
         icon: Icons.payments_outlined,
       ),
     );

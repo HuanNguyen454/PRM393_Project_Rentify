@@ -14,16 +14,16 @@ class ProfileScreen extends ConsumerWidget {
     // final session = authState.hasValue ? authState.value : null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ho so ca nhan')),
+      appBar: AppBar(title: const Text('Hồ sơ cá nhân')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Card(
             child: ListTile(
               leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-              title: const Text('Nguoi dung Rentify'),
+              title: const Text('Người dùng Rentify'),
               subtitle: const Text(
-                'Thong tin profile se doc tu API khi co endpoint.',
+                'Thông tin profile sẽ đọc từ API khi có endpoint.',
               ),
             ),
           ),
@@ -31,8 +31,8 @@ class ProfileScreen extends ConsumerWidget {
           Card(
             child: ListTile(
               leading: const Icon(Icons.settings_outlined),
-              title: const Text('Cap nhat ho so'),
-              subtitle: const Text('Dang cho API profile tu backend.'),
+              title: const Text('Cập nhật hồ sơ'),
+              subtitle: const Text('Đang chờ API profile từ backend.'),
               onTap: () {},
             ),
           ),
@@ -43,7 +43,7 @@ class ProfileScreen extends ConsumerWidget {
               if (context.mounted) context.go('/login');
             },
             icon: const Icon(Icons.logout),
-            label: const Text('Dang xuat'),
+            label: const Text('Đăng xuất'),
           ),
         ],
       ),

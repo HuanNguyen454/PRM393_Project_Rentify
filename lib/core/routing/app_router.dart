@@ -6,8 +6,14 @@ import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/views/login_screen.dart';
 import '../../features/auth/views/register_screen.dart';
 import '../../features/auth/views/reset_password_screen.dart';
+import '../../features/contracts/views/contract_detail_screen.dart';
+import '../../features/contracts/views/contract_history_screen.dart';
+import '../../features/contracts/views/contract_renew_screen.dart';
 import '../../features/contracts/views/contracts_screen.dart';
 import '../../features/dashboard/views/dashboard_screen.dart';
+import '../../features/invoices/views/invoice_create_screen.dart';
+import '../../features/invoices/views/invoice_detail_screen.dart';
+import '../../features/invoices/views/invoice_history_screen.dart';
 import '../../features/invoices/views/invoices_screen.dart';
 import '../../features/notifications/views/notifications_screen.dart';
 import '../../features/payments/views/payments_screen.dart';
@@ -104,8 +110,61 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (_, _) => const ContractsScreen(),
           ),
           GoRoute(
+            path: '/app/contracts/history',
+            builder: (_, state) => ContractHistoryScreen(
+              propertyId: int.tryParse(
+                state.uri.queryParameters['propertyId'] ?? '',
+              ),
+              roomId: int.tryParse(state.uri.queryParameters['roomId'] ?? ''),
+              tenantId: int.tryParse(
+                state.uri.queryParameters['tenantId'] ?? '',
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/app/contracts/:contractId',
+            builder: (_, state) => ContractDetailScreen(
+              contractId: int.parse(state.pathParameters['contractId']!),
+            ),
+          ),
+          GoRoute(
+            path: '/app/contracts/:contractId/renew',
+            builder: (_, state) => ContractRenewScreen(
+              contractId: int.parse(state.pathParameters['contractId']!),
+            ),
+          ),
+          GoRoute(
             path: '/app/invoices',
             builder: (_, _) => const InvoicesScreen(),
+          ),
+          GoRoute(
+            path: '/app/invoices/history',
+            builder: (_, _) => const InvoiceHistoryScreen(),
+          ),
+          GoRoute(
+            path: '/app/invoices/create',
+            builder: (_, state) {
+              final roomId = int.tryParse(
+                state.uri.queryParameters['roomId'] ?? '',
+              );
+              if (roomId == null) {
+                return const Scaffold(
+                  body: Center(child: Text('Thiếu roomId để tạo hóa đơn.')),
+                );
+              }
+              return InvoiceCreateScreen(
+                roomId: roomId,
+                periodMonth: int.tryParse(
+                  state.uri.queryParameters['periodMonth'] ?? '',
+                ),
+              );
+            },
+          ),
+          GoRoute(
+            path: '/app/invoices/:invoiceId',
+            builder: (_, state) => InvoiceDetailScreen(
+              invoiceId: int.parse(state.pathParameters['invoiceId']!),
+            ),
           ),
           GoRoute(
             path: '/app/payments',
@@ -144,7 +203,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       return null;
     },
     errorBuilder: (context, state) => Scaffold(
-      appBar: AppBar(title: const Text('Khong tim thay')),
+      appBar: AppBar(title: const Text('Không tìm thấy')),
       body: Center(child: Text(state.error.toString())),
     ),
   );
