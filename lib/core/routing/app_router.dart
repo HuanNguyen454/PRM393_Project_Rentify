@@ -26,7 +26,11 @@ import '../../features/rooms/views/room_configure_screen.dart';
 import '../../features/rooms/views/room_detail_screen.dart';
 import '../../features/rooms/views/rooms_screen.dart';
 import '../../features/tenants/views/tenants_screen.dart';
+import '../../features/maintenance/views/maintenance_create_screen.dart';
+import '../../features/maintenance/views/maintenance_detail_screen.dart';
+import '../../features/maintenance/views/maintenance_screen.dart';
 import '../../shared/layout/app_shell.dart';
+
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);
@@ -177,6 +181,38 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/app/profile',
             builder: (_, _) => const ProfileScreen(),
+          ),
+          GoRoute(
+            path: '/app/maintenance',
+            builder: (context, state) {
+              return const MaintenanceScreen();
+            },
+          ),
+          GoRoute(
+            path: '/app/maintenance/create',
+            builder: (context, state) {
+              return const MaintenanceCreateScreen();
+            },
+          ),
+          GoRoute(
+            path: '/app/maintenance/:requestId',
+            builder: (context, state) {
+              final requestId = int.tryParse(
+                state.pathParameters['requestId'] ?? '',
+              );
+
+              if (requestId == null) {
+                return const Scaffold(
+                  body: Center(
+                    child: Text('Mã yêu cầu không hợp lệ.'),
+                  ),
+                );
+              }
+
+              return MaintenanceDetailScreen(
+                requestId: requestId,
+              );
+            },
           ),
         ],
       ),
