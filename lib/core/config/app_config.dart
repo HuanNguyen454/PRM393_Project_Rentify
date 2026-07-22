@@ -12,7 +12,7 @@ class AppConfig {
     required this.environment,
   });
 
-  static const fallbackApiBaseUrl = 'http://10.0.2.2:5143';
+  static const fallbackApiBaseUrl = 'https://localhost:7051';
 
   final String apiBaseUrl;
   final int timeoutSeconds;
