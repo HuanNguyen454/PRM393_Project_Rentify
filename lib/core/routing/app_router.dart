@@ -17,6 +17,7 @@ import '../../features/invoices/views/invoice_history_screen.dart';
 import '../../features/invoices/views/invoices_screen.dart';
 import '../../features/notifications/views/notifications_screen.dart';
 import '../../features/payments/views/payments_screen.dart';
+import '../../features/profile/views/edit_profile_screen.dart';
 import '../../features/profile/views/profile_screen.dart';
 import '../../features/properties/views/property_detail_screen.dart';
 import '../../features/properties/views/property_form_screen.dart';
@@ -185,6 +186,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/app/profile',
             builder: (_, _) => const ProfileScreen(),
+          ),
+          GoRoute(
+            path: '/app/profile/edit',
+            builder: (_, _) => const EditProfileScreen(),
           ),
           GoRoute(
             path: '/app/maintenance',

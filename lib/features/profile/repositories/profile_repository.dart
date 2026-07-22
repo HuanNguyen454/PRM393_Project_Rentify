@@ -1,24 +1,36 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/api_client.dart';
+import '../models/profile_models.dart';
+
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
-  return const PendingProfileRepository();
+  return ApiProfileRepository(ref.watch(apiClientProvider));
 });
 
 abstract class ProfileRepository {
-  Future<Map<String, dynamic>?> getProfile();
-  Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> data);
+  Future<UserProfileResponse?> getProfile();
+  Future<UserProfileResponse?> updateProfile(UpdateUserProfileRequest request);
 }
 
-class PendingProfileRepository implements ProfileRepository {
-  const PendingProfileRepository();
+class ApiProfileRepository implements ProfileRepository {
+  const ApiProfileRepository(this._apiClient);
+
+  final ApiClient _apiClient;
 
   @override
-  Future<Map<String, dynamic>?> getProfile() async {
-    return null;
+  Future<UserProfileResponse?> getProfile() async {
+    final response = await _apiClient.get<Map<String, dynamic>>('api/profile');
+    return UserProfileResponse.fromJson(response);
   }
 
   @override
-  Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> data) {
-    throw UnimplementedError('Profile API is not configured yet.');
+  Future<UserProfileResponse?> updateProfile(
+    UpdateUserProfileRequest request,
+  ) async {
+    final response = await _apiClient.put<Map<String, dynamic>>(
+      'api/profile',
+      data: request.toJson(),
+    );
+    return UserProfileResponse.fromJson(response);
   }
 }
