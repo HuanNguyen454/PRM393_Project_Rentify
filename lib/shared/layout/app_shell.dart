@@ -39,6 +39,11 @@ class AppShell extends ConsumerWidget {
 
   static const moreDestinations = [
     AppDestination(
+      'Trợ lý AI',
+      Icons.smart_toy_outlined,
+      '/app/chat',
+    ),
+    AppDestination(
       'Sửa chữa',
       Icons.home_repair_service_outlined,
       '/app/maintenance',

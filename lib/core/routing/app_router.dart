@@ -12,6 +12,7 @@ import '../../features/contracts/views/contract_renew_screen.dart';
 import '../../features/contracts/views/contracts_screen.dart';
 import '../../features/dashboard/views/dashboard_screen.dart';
 import '../../features/invoices/views/invoice_create_screen.dart';
+import '../../features/chat/views/chat_screen.dart';
 import '../../features/invoices/views/invoice_detail_screen.dart';
 import '../../features/invoices/views/invoice_history_screen.dart';
 import '../../features/invoices/views/invoices_screen.dart';
@@ -182,6 +183,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/app/notifications',
             builder: (_, _) => const NotificationsScreen(),
+          ),
+          GoRoute(
+            path: '/app/chat',
+            builder: (_, _) => const ChatScreen(),
           ),
           GoRoute(
             path: '/app/profile',
