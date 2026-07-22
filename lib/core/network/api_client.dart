@@ -1,12 +1,10 @@
-import 'dart:io';
-
 import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
 import '../errors/app_exception.dart';
 import '../storage/token_storage.dart';
+import 'local_dev_http_adapter.dart';
 
 final dioProvider = Provider<Dio>((ref) {
   final config = ref.watch(appConfigProvider);
@@ -36,15 +34,7 @@ final dioProvider = Provider<Dio>((ref) {
         apiUri?.host == '127.0.0.1';
 
     if (isLocalDevApi) {
-      dio.httpClientAdapter = IOHttpClientAdapter(
-        createHttpClient: () {
-          final client = HttpClient();
-          client.badCertificateCallback = (cert, host, port) {
-            return host == apiUri?.host;
-          };
-          return client;
-        },
-      );
+      allowLocalDevCertificates(dio, apiUri?.host);
     }
   }
 
@@ -119,6 +109,23 @@ class ApiClient {
 
   String? _extractMessage(Object? data) {
     if (data is Map) {
+      final errors = data['errors'];
+      if (errors is Map && errors.isNotEmpty) {
+        final messages = <String>[];
+        for (final entry in errors.entries) {
+          final field = entry.key.toString();
+          final value = entry.value;
+          if (value is List) {
+            for (final item in value) {
+              messages.add('$field: $item');
+            }
+          } else if (value != null) {
+            messages.add('$field: $value');
+          }
+        }
+        if (messages.isNotEmpty) return messages.join('\n');
+      }
+
       final message = data['message'] ?? data['detail'] ?? data['title'];
       return message?.toString();
     }
