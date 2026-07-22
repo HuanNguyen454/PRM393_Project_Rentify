@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../providers/dashboard_provider.dart';
 import '../view_models/dashboard_models.dart';
 import '../widgets/dashboard_error_view.dart';
@@ -22,7 +23,7 @@ class DashboardScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) {
           return DashboardErrorView(
-            message: error.toString(),
+            message: _dashboardErrorMessage(error),
             onRetry: () => ref.invalidate(dashboardProvider),
           );
         },
@@ -34,6 +35,14 @@ class DashboardScreen extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  String _dashboardErrorMessage(Object error) {
+    if (error is AppException && error.statusCode == 401) {
+      return 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.';
+    }
+    if (error is AppException) return error.message;
+    return 'Không thể tải dữ liệu Dashboard. Vui lòng thử lại.';
   }
 }
 
@@ -76,7 +85,8 @@ class _DashboardContent extends StatelessWidget {
                 value: dashboard.occupiedRooms.toString(),
                 icon: Icons.check_circle_outline,
                 color: const Color(0xFF10B981),
-                subtitle: '${dashboard.occupiedRooms}/${dashboard.totalRooms} phòng',
+                subtitle:
+                    '${dashboard.occupiedRooms}/${dashboard.totalRooms} phòng',
                 badge: '+5%',
               ),
               DashboardSummaryCard(

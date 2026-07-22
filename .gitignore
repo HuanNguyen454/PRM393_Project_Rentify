@@ -21,6 +21,7 @@ migrate_working_dir/
 # VS Code related
 .vscode/
 *.code-workspace
+.certs/
 
 # Flutter/Dart/Pub related
 **/doc/api/

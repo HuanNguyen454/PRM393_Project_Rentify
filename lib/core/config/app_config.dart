@@ -10,6 +10,7 @@ class AppConfig {
     required this.timeoutSeconds,
     required this.appName,
     required this.environment,
+    required this.googleServerClientId,
   });
 
   static const fallbackApiBaseUrl = 'https://localhost:7051';
@@ -18,6 +19,7 @@ class AppConfig {
   final int timeoutSeconds;
   final String appName;
   final String environment;
+  final String googleServerClientId;
 
   bool get isDevelopment => environment.toLowerCase() == 'development';
 
@@ -29,8 +31,16 @@ class AppConfig {
         (json['ApiSettings'] as Map?)?.cast<String, dynamic>() ?? {};
     final appSettings =
         (json['AppSettings'] as Map?)?.cast<String, dynamic>() ?? {};
+    final authSettings =
+        (json['AuthSettings'] as Map?)?.cast<String, dynamic>() ?? {};
     final configuredBaseUrl = apiSettings['BaseUrl']?.toString().trim();
     final override = apiBaseUrlOverride?.trim();
+    const googleServerClientIdOverride = String.fromEnvironment(
+      'GOOGLE_SERVER_CLIENT_ID',
+    );
+    final configuredGoogleServerClientId = authSettings['GoogleServerClientId']
+        ?.toString()
+        .trim();
 
     return AppConfig(
       apiBaseUrl: (override != null && override.isNotEmpty)
@@ -42,6 +52,9 @@ class AppConfig {
           int.tryParse(apiSettings['TimeoutSeconds']?.toString() ?? '') ?? 30,
       appName: appSettings['AppName']?.toString() ?? 'Rentify',
       environment: appSettings['Environment']?.toString() ?? 'Development',
+      googleServerClientId: googleServerClientIdOverride.trim().isNotEmpty
+          ? googleServerClientIdOverride.trim()
+          : configuredGoogleServerClientId ?? '',
     );
   }
 }

@@ -128,6 +128,12 @@ Run with the default development config:
 flutter run
 ```
 
+Run Flutter Web locally on a fixed HTTP origin:
+
+```bash
+flutter run -d chrome --web-port 3000 --dart-define=API_BASE_URL=http://localhost:5143
+```
+
 Run with an explicit API URL:
 
 ```bash

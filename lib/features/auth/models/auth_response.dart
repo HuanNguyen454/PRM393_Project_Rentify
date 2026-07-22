@@ -19,8 +19,23 @@ class AuthResponse {
 
   factory AuthResponse.fromJson(Map<String, dynamic> json) {
     return AuthResponse(
-      accessToken: json['accessToken']?.toString() ?? '',
-      expiresAtUtc: json['expiresAtUtc']?.toString() ?? '',
+      accessToken:
+          _firstString(json, const [
+            'accessToken',
+            'token',
+            'jwtToken',
+            'jwt',
+            'access_token',
+          ]) ??
+          '',
+      expiresAtUtc:
+          _firstString(json, const [
+            'expiresAtUtc',
+            'expiresAt',
+            'expiration',
+            'expires',
+          ]) ??
+          '',
       userId: _toInt(json['userId']),
       landlordId: _toInt(json['landlordId']),
       fullName: json['fullName']?.toString() ?? '',
@@ -28,6 +43,14 @@ class AuthResponse {
       roles: (json['roles'] as List? ?? []).map((e) => e.toString()).toList(),
     );
   }
+}
+
+String? _firstString(Map<String, dynamic> json, List<String> keys) {
+  for (final key in keys) {
+    final value = json[key]?.toString();
+    if (value != null && value.isNotEmpty) return value;
+  }
+  return null;
 }
 
 int _toInt(Object? value) {

@@ -104,6 +104,23 @@ class ApiClient {
 
   String? _extractMessage(Object? data) {
     if (data is Map) {
+      final errors = data['errors'];
+      if (errors is Map && errors.isNotEmpty) {
+        final messages = <String>[];
+        for (final entry in errors.entries) {
+          final field = entry.key.toString();
+          final value = entry.value;
+          if (value is List) {
+            for (final item in value) {
+              messages.add('$field: $item');
+            }
+          } else if (value != null) {
+            messages.add('$field: $value');
+          }
+        }
+        if (messages.isNotEmpty) return messages.join('\n');
+      }
+
       final message = data['message'] ?? data['detail'] ?? data['title'];
       return message?.toString();
     }

@@ -35,7 +35,11 @@ import '../../shared/layout/app_shell.dart';
 
 
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authProvider);
+  final session = ref.watch(
+    authProvider.select(
+      (authState) => authState.hasValue ? authState.value : null,
+    ),
+  );
 
   return GoRouter(
     initialLocation: '/login',
@@ -233,10 +237,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           state.uri.path == '/register' ||
           state.uri.path == '/reset-password';
       final isAppRoute = state.uri.path.startsWith('/app');
-      final session = authState.hasValue ? authState.value : null;
       final isLoggedIn = session?.accessToken.isNotEmpty == true;
-
-      if (authState.isLoading) return null;
 
       if (isLoggedIn && isAuthRoute) {
         return '/app/dashboard';

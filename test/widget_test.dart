@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:prm393_project_rentify/features/auth/models/auth_session.dart';
+import 'package:prm393_project_rentify/features/auth/models/auth_requests.dart';
+import 'package:prm393_project_rentify/features/auth/models/auth_response.dart';
+import 'package:prm393_project_rentify/features/auth/models/login_request.dart';
+import 'package:prm393_project_rentify/features/auth/providers/auth_provider.dart';
 import 'package:prm393_project_rentify/features/auth/repositories/auth_repository.dart';
 import 'package:prm393_project_rentify/features/auth/views/login_screen.dart';
 
@@ -26,48 +29,43 @@ void main() {
 
 class _FakeAuthRepository implements AuthRepository {
   @override
-  Future<void> forgotPassword(String email) async {}
+  Future<void> forgotPassword(ForgotPasswordRequest request) async {}
 
   @override
-  Future<AuthSession> login({
-    required String email,
-    required String password,
-    bool rememberMe = true,
-  }) async {
-    return AuthSession(
+  Future<AuthResponse> googleLogin(GoogleLoginRequest request) async {
+    return _response(email: 'google@example.com');
+  }
+
+  @override
+  Future<AuthResponse> login(LoginRequest request) async {
+    return _response(email: request.email);
+  }
+
+  AuthResponse _response({required String email}) {
+    return AuthResponse(
       accessToken: 'token',
-      expiresAtUtc: DateTime.now().toUtc().add(const Duration(hours: 1)),
+      expiresAtUtc: DateTime.now()
+          .toUtc()
+          .add(const Duration(hours: 1))
+          .toIso8601String(),
       userId: 1,
       landlordId: 1,
       fullName: 'Tester',
       email: email,
+      roles: const ['Landlord'],
     );
   }
 
   @override
-  Future<void> logout() async {}
+  Future<void> requestRegistrationOtp(RegisterRequest request) async {}
 
   @override
-  Future<void> requestRegistrationOtp({
-    required String fullName,
-    required String email,
-    required String phoneNumber,
-    required String password,
-    bool rememberMe = true,
-  }) async {}
+  Future<void> resetPassword(ResetPasswordRequest request) async {}
 
   @override
-  Future<void> resetPassword({
-    required String email,
-    required String otp,
-    required String newPassword,
-  }) async {}
-
-  @override
-  Future<AuthSession> verifyRegistrationOtp({
-    required String email,
-    required String otp,
-  }) async {
-    return login(email: email, password: 'password');
+  Future<AuthResponse> verifyRegistrationOtp(
+    VerifyRegistrationOtpRequest request,
+  ) async {
+    return _response(email: request.email);
   }
 }
