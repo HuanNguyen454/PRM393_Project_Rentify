@@ -1,12 +1,11 @@
-import 'dart:io';
-
 import 'package:dio/dio.dart';
-import 'package:dio/io.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
 import '../errors/app_exception.dart';
 import '../storage/token_storage.dart';
+import 'local_certificate_adapter_stub.dart'
+    if (dart.library.io) 'local_certificate_adapter_io.dart';
 
 final dioProvider = Provider<Dio>((ref) {
   final config = ref.watch(appConfigProvider);
@@ -28,25 +27,11 @@ final dioProvider = Provider<Dio>((ref) {
     ),
   );
 
-  if (config.isDevelopment) {
-    final apiUri = Uri.tryParse(config.apiBaseUrl);
-    final isLocalDevApi =
-        apiUri?.host == '10.0.2.2' ||
-        apiUri?.host == 'localhost' ||
-        apiUri?.host == '127.0.0.1';
-
-    if (isLocalDevApi) {
-      dio.httpClientAdapter = IOHttpClientAdapter(
-        createHttpClient: () {
-          final client = HttpClient();
-          client.badCertificateCallback = (cert, host, port) {
-            return host == apiUri?.host;
-          };
-          return client;
-        },
-      );
-    }
-  }
+  configureLocalCertificateAdapter(
+    dio,
+    config.apiBaseUrl,
+    config.isDevelopment,
+  );
 
   dio.interceptors.add(
     InterceptorsWrapper(
