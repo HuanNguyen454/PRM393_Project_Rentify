@@ -95,14 +95,16 @@ Priority for API URL:
 
 1. `--dart-define=API_BASE_URL=...`
 2. `ApiSettings.BaseUrl` in appsettings JSON
-3. fallback `http://10.0.2.2:5143`
+3. platform fallback:
+   - Web/Windows: `https://localhost:7051`
+   - Android emulator: `http://10.0.2.2:5143`
 
 Example config:
 
 ```json
 {
   "ApiSettings": {
-    "BaseUrl": "http://10.0.2.2:5143",
+    "BaseUrl": "",
     "TimeoutSeconds": 30
   },
   "AppSettings": {
@@ -131,7 +133,7 @@ flutter run
 Run Flutter Web locally on a fixed HTTP origin:
 
 ```bash
-flutter run -d chrome --web-port 3000 --dart-define=API_BASE_URL=http://localhost:5143
+flutter run -d chrome --web-hostname localhost --web-port 3000 --dart-define=API_BASE_URL=https://localhost:7051
 ```
 
 Run with an explicit API URL:
@@ -143,7 +145,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:5143
 Useful API base URLs:
 
 - Android emulator to local BE: `http://10.0.2.2:5143`
-- Windows/web to local BE: `http://localhost:5143`
+- Windows/web to local BE: `https://localhost:7051`
 - Physical phone to local BE: `http://<your-lan-ip>:5143`
 
 ## Development Rules

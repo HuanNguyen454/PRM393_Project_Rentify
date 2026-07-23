@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final appConfigProvider = Provider<AppConfig>((ref) {
@@ -13,7 +14,17 @@ class AppConfig {
     required this.googleServerClientId,
   });
 
-  static const fallbackApiBaseUrl = 'https://localhost:7051';
+  static const androidEmulatorApiBaseUrl = 'http://10.0.2.2:5143';
+  static const localHostApiBaseUrl = 'https://localhost:7051';
+
+  static String get fallbackApiBaseUrl {
+    if (kIsWeb) return localHostApiBaseUrl;
+
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.android => androidEmulatorApiBaseUrl,
+      _ => localHostApiBaseUrl,
+    };
+  }
 
   final String apiBaseUrl;
   final int timeoutSeconds;
