@@ -7,8 +7,10 @@ import '../../../shared/widgets/async_value_view.dart';
 import '../../../shared/widgets/metric_tile.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../properties/view_models/properties_view_model.dart';
 import '../models/room_models.dart';
 import '../repositories/room_repository.dart';
+import '../view_models/deleted_rooms_view_model.dart';
 import '../view_models/rooms_view_model.dart';
 
 class RoomDetailScreen extends ConsumerWidget {
@@ -54,7 +56,7 @@ class RoomDetailScreen extends ConsumerWidget {
               onCancelRental: data.hasTenants
                   ? () => _cancelRental(context, ref, data)
                   : null,
-              onDelete: () => _deleteRoom(context, ref),
+              onDelete: () => _deleteRoom(context, ref, data),
               onRestore: () => _restoreRoom(context, ref),
             ),
             const SizedBox(height: 14),
@@ -64,7 +66,8 @@ class RoomDetailScreen extends ConsumerWidget {
               detail: data,
               onOpenInvoice: data.currentInvoiceId == null
                   ? null
-                  : () => context.push('/app/invoices/${data.currentInvoiceId}'),
+                  : () =>
+                        context.push('/app/invoices/${data.currentInvoiceId}'),
               onCreateInvoice: !data.canCreateInvoice
                   ? null
                   : () => context.push(
@@ -270,14 +273,32 @@ class RoomDetailScreen extends ConsumerWidget {
     _refresh(ref);
   }
 
-  Future<void> _deleteRoom(BuildContext context, WidgetRef ref) async {
+  Future<void> _deleteRoom(
+    BuildContext context,
+    WidgetRef ref,
+    RoomDetail detail,
+  ) async {
     final confirmed = await _confirm(context, 'Xóa phòng?');
     if (!confirmed || !context.mounted) return;
-    await _runAction(
-      context,
-      () => ref.read(roomRepositoryProvider).deleteRoom(propertyId, roomId),
-    );
-    _refresh(ref);
+    try {
+      await ref.read(roomRepositoryProvider).deleteRoom(propertyId, roomId);
+      rememberDeletedRoom(ref, propertyId, detail.toDeletedRoomCard());
+      ref.invalidate(
+        roomDetailProvider((propertyId: propertyId, roomId: roomId)),
+      );
+      ref.invalidate(roomsProvider(propertyId));
+      ref.invalidate(propertyRoomsProvider(propertyId));
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Đã xóa phòng.')));
+      context.go('/app/properties/$propertyId');
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
   }
 
   Future<void> _restoreRoom(BuildContext context, WidgetRef ref) async {
@@ -285,6 +306,7 @@ class RoomDetailScreen extends ConsumerWidget {
       context,
       () => ref.read(roomRepositoryProvider).restoreRoom(propertyId, roomId),
     );
+    forgetDeletedRoom(ref, propertyId, roomId);
     _refresh(ref);
   }
 
@@ -300,6 +322,7 @@ class RoomDetailScreen extends ConsumerWidget {
       roomDetailProvider((propertyId: propertyId, roomId: roomId)),
     );
     ref.invalidate(roomsProvider(propertyId));
+    ref.invalidate(propertyRoomsProvider(propertyId));
   }
 
   Future<bool> _confirm(BuildContext context, String title) async {
@@ -412,6 +435,20 @@ class _ActionPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (detail.isDeleted) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            onPressed: onRestore,
+            icon: const Icon(Icons.restore_outlined),
+            label: const Text('Khôi phục'),
+          ),
+        ],
+      );
+    }
+
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -441,11 +478,12 @@ class _ActionPanel extends StatelessWidget {
           icon: const Icon(Icons.delete_outline),
           label: const Text('Xóa'),
         ),
-        OutlinedButton.icon(
-          onPressed: onRestore,
-          icon: const Icon(Icons.restore_outlined),
-          label: const Text('Khôi phục'),
-        ),
+        if (detail.isDeleted)
+          OutlinedButton.icon(
+            onPressed: onRestore,
+            icon: const Icon(Icons.restore_outlined),
+            label: const Text('Khôi phục'),
+          ),
       ],
     );
   }
@@ -651,7 +689,14 @@ class _TenantSection extends StatelessWidget {
               const Text('Dùng nút Cho thuê để tạo khách thuê cho phòng.')
             else
               for (final tenant in tenants) ...[
-                _TenantCard(tenant: tenant),
+                _TenantCard(
+                  tenant: tenant,
+                  onTap: tenant.tenantId <= 0
+                      ? null
+                      : () => context.push(
+                          '/app/tenants/${tenant.tenantId}/edit',
+                        ),
+                ),
                 const SizedBox(height: 8),
               ],
           ],
@@ -662,52 +707,65 @@ class _TenantSection extends StatelessWidget {
 }
 
 class _TenantCard extends StatelessWidget {
-  const _TenantCard({required this.tenant});
+  const _TenantCard({required this.tenant, required this.onTap});
 
   final RoomTenant tenant;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            child: Text(
-              tenant.fullName.isEmpty ? '?' : tenant.fullName.substring(0, 1),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              child: Text(
+                tenant.fullName.isEmpty ? '?' : tenant.fullName.substring(0, 1),
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tenant.fullName,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  [
-                    if (tenant.phone != null) tenant.phone,
-                    if (tenant.email != null) tenant.email,
-                  ].join(' - '),
-                ),
-              ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tenant.fullName,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      if (tenant.phone != null) tenant.phone,
+                      if (tenant.email != null) tenant.email,
+                    ].join(' - '),
+                  ),
+                ],
+              ),
             ),
-          ),
-          StatusBadge(
-            label: tenant.isPrimary ? 'Đại diện' : 'Thành viên',
-            icon: tenant.isPrimary ? Icons.star_outline : Icons.person_outline,
-            color: tenant.isPrimary
-                ? const Color(0xFF0EA5E9)
-                : const Color(0xFF6B594E),
-          ),
-        ],
+            StatusBadge(
+              label: tenant.isPrimary ? 'Đại diện' : 'Thành viên',
+              icon: tenant.isPrimary
+                  ? Icons.star_outline
+                  : Icons.person_outline,
+              color: tenant.isPrimary
+                  ? const Color(0xFF0EA5E9)
+                  : const Color(0xFF6B594E),
+            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 8),
+              const Icon(Icons.edit_outlined, size: 20),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -1436,22 +1494,26 @@ class _OccupantForm extends StatelessWidget {
             TextFormField(
               controller: controllers.phone,
               keyboardType: TextInputType.phone,
+              validator: _required,
               decoration: const InputDecoration(labelText: 'Số điện thoại'),
             ),
             const SizedBox(height: 8),
             TextFormField(
               controller: controllers.email,
               keyboardType: TextInputType.emailAddress,
+              validator: _required,
               decoration: const InputDecoration(labelText: 'Email'),
             ),
             const SizedBox(height: 8),
             TextFormField(
               controller: controllers.identity,
+              validator: _required,
               decoration: const InputDecoration(labelText: 'CCCD/CMND'),
             ),
             const SizedBox(height: 8),
             TextFormField(
               controller: controllers.address,
+              validator: _required,
               decoration: const InputDecoration(
                 labelText: 'Địa chỉ thường trú',
               ),

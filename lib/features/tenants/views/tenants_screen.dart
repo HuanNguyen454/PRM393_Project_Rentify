@@ -6,7 +6,10 @@ import '../../../shared/widgets/async_value_view.dart';
 import '../../../shared/widgets/metric_tile.dart';
 import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../properties/models/property_models.dart';
+import '../../properties/view_models/properties_view_model.dart';
 import '../../rooms/models/room_models.dart';
+import '../../rooms/view_models/rooms_view_model.dart';
 import '../view_models/tenants_view_model.dart';
 
 class TenantsScreen extends ConsumerStatefulWidget {
@@ -21,6 +24,8 @@ class TenantsScreen extends ConsumerStatefulWidget {
 class _TenantsScreenState extends ConsumerState<TenantsScreen> {
   final _searchController = TextEditingController();
   TenantFilter _filter = TenantFilter.all;
+  int? _selectedPropertyId;
+  int? _selectedFloorNumber;
   String _query = '';
 
   @override
@@ -34,6 +39,11 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
     final tenants = widget.propertyId == null
         ? ref.watch(tenantsProvider)
         : ref.watch(propertyTenantsProvider(widget.propertyId!));
+    final properties = ref.watch(propertiesProvider);
+    final activePropertyId = widget.propertyId ?? _selectedPropertyId;
+    final activeRooms = activePropertyId == null
+        ? null
+        : ref.watch(roomsProvider(activePropertyId));
 
     return Scaffold(
       appBar: AppBar(
@@ -50,7 +60,15 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
         child: AsyncValueView<List<RoomTenant>>(
           value: tenants,
           data: (items) {
-            final filtered = _filtered(items);
+            final propertyOptions = _propertyOptions(
+              properties.asData?.value.properties,
+              items,
+            );
+            final floorOptions = _floorOptions(
+              items,
+              activeRooms?.asData?.value,
+            );
+            final filtered = _filtered(items, floorOptions);
             final primaryCount = items
                 .where((tenant) => tenant.isPrimary)
                 .length;
@@ -109,6 +127,23 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                   onChanged: (value) => setState(() => _query = value),
                 ),
                 const SizedBox(height: 12),
+                _TenantFilterPanel(
+                  showPropertyFilter: widget.propertyId == null,
+                  propertyOptions: propertyOptions,
+                  floorOptions: floorOptions,
+                  selectedPropertyId: _selectedPropertyId,
+                  selectedFloorNumber: _selectedFloorNumber,
+                  onPropertyChanged: (value) {
+                    setState(() {
+                      _selectedPropertyId = value;
+                      _selectedFloorNumber = null;
+                    });
+                  },
+                  onFloorChanged: (value) {
+                    setState(() => _selectedFloorNumber = value);
+                  },
+                ),
+                const SizedBox(height: 12),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: SegmentedButton<TenantFilter>(
@@ -160,11 +195,19 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
                   for (final tenant in filtered) ...[
                     _TenantCard(
                       tenant: tenant,
-                      onTap: tenant.propertyId == null || tenant.roomId == null
-                          ? null
-                          : () => context.go(
-                              '/app/properties/${tenant.propertyId}/rooms/${tenant.roomId}',
-                            ),
+                      onTap: () {
+                        if (tenant.tenantId > 0) {
+                          context.push('/app/tenants/${tenant.tenantId}');
+                          return;
+                        }
+                        if (tenant.propertyId == null ||
+                            tenant.roomId == null) {
+                          return;
+                        }
+                        context.go(
+                          '/app/properties/${tenant.propertyId}/rooms/${tenant.roomId}',
+                        );
+                      },
                     ),
                     const SizedBox(height: 10),
                   ],
@@ -176,8 +219,12 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
     );
   }
 
-  List<RoomTenant> _filtered(List<RoomTenant> tenants) {
+  List<RoomTenant> _filtered(List<RoomTenant> tenants, List<int> floorOptions) {
     final query = _query.trim().toLowerCase();
+    final activePropertyId = widget.propertyId ?? _selectedPropertyId;
+    final activeFloorNumber = floorOptions.contains(_selectedFloorNumber)
+        ? _selectedFloorNumber
+        : null;
     return tenants.where((tenant) {
       final matchesFilter = switch (_filter) {
         TenantFilter.all => true,
@@ -192,9 +239,175 @@ class _TenantsScreenState extends ConsumerState<TenantsScreen> {
           (tenant.email?.toLowerCase().contains(query) ?? false) ||
           (tenant.roomName?.toLowerCase().contains(query) ?? false) ||
           (tenant.propertyName?.toLowerCase().contains(query) ?? false);
-      return matchesFilter && matchesQuery;
+      final matchesProperty =
+          activePropertyId == null || tenant.propertyId == activePropertyId;
+      final matchesFloor =
+          activeFloorNumber == null || tenant.floorNumber == activeFloorNumber;
+      return matchesFilter && matchesQuery && matchesProperty && matchesFloor;
     }).toList();
   }
+
+  List<_PropertyFilterOption> _propertyOptions(
+    List<PropertyCard>? properties,
+    List<RoomTenant> tenants,
+  ) {
+    final map = <int, String>{};
+    for (final property in properties ?? const <PropertyCard>[]) {
+      map[property.propertyId] = property.name;
+    }
+    for (final tenant in tenants) {
+      final propertyId = tenant.propertyId;
+      final propertyName = tenant.propertyName;
+      if (propertyId != null && propertyName != null) {
+        map[propertyId] = propertyName;
+      }
+    }
+
+    final options =
+        map.entries
+            .map((entry) => _PropertyFilterOption(entry.key, entry.value))
+            .toList()
+          ..sort((a, b) => a.name.compareTo(b.name));
+    return options;
+  }
+
+  List<int> _floorOptions(
+    List<RoomTenant> tenants,
+    RoomManagementResponse? rooms,
+  ) {
+    if (rooms != null) {
+      return rooms.floors
+          .map((floor) => floor.floorNumber)
+          .where((floor) => floor > 0)
+          .toSet()
+          .toList()
+        ..sort();
+    }
+
+    final activePropertyId = widget.propertyId ?? _selectedPropertyId;
+    final floors =
+        tenants
+            .where(
+              (tenant) =>
+                  activePropertyId == null ||
+                  tenant.propertyId == activePropertyId,
+            )
+            .map((tenant) => tenant.floorNumber)
+            .whereType<int>()
+            .toSet()
+            .toList()
+          ..sort();
+    return floors;
+  }
+}
+
+class _TenantFilterPanel extends StatelessWidget {
+  const _TenantFilterPanel({
+    required this.showPropertyFilter,
+    required this.propertyOptions,
+    required this.floorOptions,
+    required this.selectedPropertyId,
+    required this.selectedFloorNumber,
+    required this.onPropertyChanged,
+    required this.onFloorChanged,
+  });
+
+  final bool showPropertyFilter;
+  final List<_PropertyFilterOption> propertyOptions;
+  final List<int> floorOptions;
+  final int? selectedPropertyId;
+  final int? selectedFloorNumber;
+  final ValueChanged<int?> onPropertyChanged;
+  final ValueChanged<int?> onFloorChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final validPropertyId =
+        propertyOptions.any((item) => item.propertyId == selectedPropertyId)
+        ? selectedPropertyId
+        : null;
+    final validFloorNumber = floorOptions.contains(selectedFloorNumber)
+        ? selectedFloorNumber
+        : null;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final fields = <Widget>[
+          if (showPropertyFilter)
+            DropdownButtonFormField<int?>(
+              key: ValueKey('property-filter-$validPropertyId'),
+              initialValue: validPropertyId,
+              decoration: const InputDecoration(
+                labelText: 'Khu trọ',
+                prefixIcon: Icon(Icons.apartment_outlined),
+              ),
+              items: [
+                const DropdownMenuItem<int?>(
+                  value: null,
+                  child: Text('Tất cả khu trọ'),
+                ),
+                for (final option in propertyOptions)
+                  DropdownMenuItem<int?>(
+                    value: option.propertyId,
+                    child: Text(option.name),
+                  ),
+              ],
+              onChanged: onPropertyChanged,
+            ),
+          DropdownButtonFormField<int?>(
+            key: ValueKey(
+              'floor-filter-${validPropertyId ?? 'all'}-$validFloorNumber-${floorOptions.join(',')}',
+            ),
+            initialValue: validFloorNumber,
+            decoration: const InputDecoration(
+              labelText: 'Tầng',
+              prefixIcon: Icon(Icons.layers_outlined),
+            ),
+            items: [
+              const DropdownMenuItem<int?>(
+                value: null,
+                child: Text('Tất cả tầng'),
+              ),
+              for (final floor in floorOptions)
+                DropdownMenuItem<int?>(
+                  value: floor,
+                  child: Text('Tầng $floor'),
+                ),
+            ],
+            onChanged: onFloorChanged,
+          ),
+        ];
+
+        if (constraints.maxWidth < 640) {
+          return Column(
+            children: [
+              for (final field in fields) ...[
+                field,
+                if (field != fields.last) const SizedBox(height: 10),
+              ],
+            ],
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final field in fields) ...[
+              Expanded(child: field),
+              if (field != fields.last) const SizedBox(width: 10),
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _PropertyFilterOption {
+  const _PropertyFilterOption(this.propertyId, this.name);
+
+  final int propertyId;
+  final String name;
 }
 
 class _TenantCard extends StatelessWidget {

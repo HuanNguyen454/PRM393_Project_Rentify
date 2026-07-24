@@ -138,12 +138,7 @@ class _FakePropertyRepository implements PropertyRepository {
   }
 
   @override
-  Future<Map<String, dynamic>> deleteFeeSetting(
-    int propertyId,
-    int feeSettingId,
-  ) async {
-    return {'feeSettingId': feeSettingId};
-  }
+  Future<void> deleteFeeSetting(int propertyId, int feeSettingId) async {}
 
   @override
   Future<List<PropertyFeeSetting>> getFeeSettings(int propertyId) async {

@@ -121,6 +121,7 @@ class RoomCard {
 
   bool get isAvailable => status.toLowerCase() == 'available';
   bool get isMaintenance => status.toLowerCase() == 'maintenance';
+  bool get isDeleted => status.toLowerCase() == 'deleted';
 
   factory RoomCard.fromJson(Map<String, dynamic> json) {
     return RoomCard(
@@ -222,6 +223,19 @@ class RoomDetail {
 
   bool get hasTenants => tenants.isNotEmpty;
   bool get isMaintenance => status.toLowerCase() == 'maintenance';
+  bool get isDeleted => status.toLowerCase() == 'deleted';
+
+  RoomCard toDeletedRoomCard() {
+    return RoomCard(
+      roomId: roomId,
+      roomName: roomName,
+      status: 'deleted',
+      tenantName: tenants.isEmpty ? null : tenants.first.fullName,
+      currentOccupants: tenants.length,
+      maxOccupants: maxOccupants,
+      rentPrice: rentPrice,
+    );
+  }
 
   factory RoomDetail.fromJson(Map<String, dynamic> json) {
     final rawTenants = json['tenants'];

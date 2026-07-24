@@ -62,3 +62,5 @@ src/BE/appsettings.json
 src/FE/appsettings.json
 src/**/appsettings.*.local.json
 /src/
+/BE/
+/FE/
