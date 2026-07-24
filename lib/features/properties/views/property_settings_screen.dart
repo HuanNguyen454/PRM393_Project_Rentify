@@ -364,7 +364,6 @@ class _PropertyFeeDialog extends StatefulWidget {
 class _PropertyFeeDialogState extends State<_PropertyFeeDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
-  late final TextEditingController _feeTypeIdController;
   late final TextEditingController _unitController;
   late final TextEditingController _baseController;
   String _method = 'per_room';
@@ -373,9 +372,6 @@ class _PropertyFeeDialogState extends State<_PropertyFeeDialog> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.fee?.feeTypeName);
-    _feeTypeIdController = TextEditingController(
-      text: widget.fee?.feeTypeId == null ? '0' : '${widget.fee!.feeTypeId}',
-    );
     _unitController = TextEditingController(
       text: widget.fee?.unitPrice.toStringAsFixed(0) ?? '0',
     );
@@ -388,7 +384,6 @@ class _PropertyFeeDialogState extends State<_PropertyFeeDialog> {
   @override
   void dispose() {
     _nameController.dispose();
-    _feeTypeIdController.dispose();
     _unitController.dispose();
     _baseController.dispose();
     super.dispose();
@@ -410,45 +405,41 @@ class _PropertyFeeDialogState extends State<_PropertyFeeDialog> {
                 validator: _required,
               ),
               const SizedBox(height: 10),
-              TextFormField(
-                controller: _feeTypeIdController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Fee type ID (0 nếu tạo tên mới)',
-                ),
-                validator: _nonNegativeInt,
-              ),
-              const SizedBox(height: 10),
               DropdownButtonFormField<String>(
                 initialValue: _method,
                 decoration: const InputDecoration(labelText: 'Cách tính'),
                 items: const [
-                  DropdownMenuItem(value: 'per_room', child: Text('Per room')),
+                  DropdownMenuItem(
+                    value: 'per_room',
+                    child: Text('Theo phòng'),
+                  ),
                   DropdownMenuItem(
                     value: 'per_person',
-                    child: Text('Per person'),
+                    child: Text('Theo người'),
                   ),
-                  DropdownMenuItem(
-                    value: 'per_usage',
-                    child: Text('Per usage'),
-                  ),
+                  DropdownMenuItem(value: 'meter', child: Text('Theo chỉ số')),
                 ],
-                onChanged: (value) => _method = value ?? 'per_room',
+                onChanged: (value) {
+                  setState(() => _method = value ?? 'per_room');
+                },
               ),
               const SizedBox(height: 10),
-              TextFormField(
-                controller: _unitController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Đơn giá'),
-                validator: _nonNegativeNumber,
-              ),
-              const SizedBox(height: 10),
-              TextFormField(
-                controller: _baseController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Phí cố định'),
-                validator: _nonNegativeNumber,
-              ),
+              if (_method == 'meter')
+                TextFormField(
+                  controller: _unitController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Đơn giá theo chỉ số',
+                  ),
+                  validator: _positiveNumber,
+                )
+              else
+                TextFormField(
+                  controller: _baseController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Số tiền'),
+                  validator: _positiveNumber,
+                ),
             ],
           ),
         ),
@@ -461,18 +452,23 @@ class _PropertyFeeDialogState extends State<_PropertyFeeDialog> {
         FilledButton(
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
-            final feeTypeId = int.parse(_feeTypeIdController.text.trim());
+            final isMeter = _method == 'meter';
+            final feeTypeId = widget.fee?.feeTypeId ?? 0;
             Navigator.pop(
               context,
               PropertyFeeSettingRequest(
                 feeSettingId: widget.fee?.feeSettingId,
                 feeTypeId: feeTypeId,
-                newFeeTypeName: feeTypeId == 0
+                newFeeTypeName: widget.fee == null
                     ? _nameController.text.trim()
                     : null,
                 calculationMethod: _method,
-                unitPrice: double.parse(_unitController.text.trim()),
-                baseAmount: double.parse(_baseController.text.trim()),
+                unitPrice: isMeter
+                    ? double.parse(_unitController.text.trim())
+                    : 0,
+                baseAmount: isMeter
+                    ? 0
+                    : double.parse(_baseController.text.trim()),
               ),
             );
           },
@@ -487,12 +483,7 @@ String? _required(String? value) {
   return value == null || value.trim().isEmpty ? 'Bắt buộc' : null;
 }
 
-String? _nonNegativeInt(String? value) {
-  final parsed = int.tryParse(value?.trim() ?? '');
-  return parsed == null || parsed < 0 ? 'Nhập số không âm' : null;
-}
-
-String? _nonNegativeNumber(String? value) {
+String? _positiveNumber(String? value) {
   final parsed = double.tryParse(value?.trim() ?? '');
-  return parsed == null || parsed < 0 ? 'Nhập số không âm' : null;
+  return parsed == null || parsed <= 0 ? 'Nhập số lớn hơn 0' : null;
 }

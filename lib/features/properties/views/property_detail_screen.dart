@@ -8,6 +8,8 @@ import '../../../shared/widgets/section_header.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../rooms/models/room_models.dart';
 import '../../rooms/repositories/room_repository.dart';
+import '../../rooms/view_models/deleted_rooms_view_model.dart';
+import '../../rooms/view_models/rooms_view_model.dart';
 import '../../rooms/widgets/room_form_dialog.dart';
 import '../view_models/properties_view_model.dart';
 
@@ -36,6 +38,9 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
   Widget build(BuildContext context) {
     final propertyId = widget.propertyId;
     final rooms = ref.watch(propertyRoomsProvider(propertyId));
+    final recentlyDeletedRooms =
+        ref.watch(recentlyDeletedRoomsProvider)[propertyId] ??
+        const <RoomCard>[];
 
     return Scaffold(
       appBar: AppBar(
@@ -67,14 +72,19 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
         data: (data) => RefreshIndicator(
           onRefresh: () =>
               ref.refresh(propertyRoomsProvider(propertyId).future),
-          child: _buildContent(data),
+          child: _buildContent(data, recentlyDeletedRooms),
         ),
       ),
     );
   }
 
-  Widget _buildContent(RoomManagementResponse data) {
-    final floors = _filteredFloors(data.floors);
+  Widget _buildContent(
+    RoomManagementResponse data,
+    List<RoomCard> recentlyDeletedRooms,
+  ) {
+    final floors = _filteredFloors(
+      _floorsWithDeleted(data.floors, recentlyDeletedRooms),
+    );
     final visibleCount = floors.fold<int>(
       0,
       (sum, floor) => sum + floor.rooms.length,
@@ -122,6 +132,11 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
                 icon: Icon(Icons.build_outlined),
                 label: Text('Bảo trì'),
               ),
+              ButtonSegment(
+                value: PropertyRoomFilter.deleted,
+                icon: Icon(Icons.delete_outline),
+                label: Text('Đã xóa'),
+              ),
             ],
             selected: {_filter},
             onSelectionChanged: (value) {
@@ -147,7 +162,11 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
           )
         else
           for (final floor in floors)
-            _FloorSection(propertyId: widget.propertyId, floor: floor),
+            _FloorSection(
+              propertyId: widget.propertyId,
+              floor: floor,
+              onRestore: _restoreRoom,
+            ),
       ],
     );
   }
@@ -165,6 +184,7 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
             status == 'available' || status == 'empty',
           PropertyRoomFilter.occupied => status == 'occupied',
           PropertyRoomFilter.maintenance => status == 'maintenance',
+          PropertyRoomFilter.deleted => status == 'deleted',
         };
         final matchesQuery =
             query.isEmpty ||
@@ -179,6 +199,44 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
     }
 
     return filtered;
+  }
+
+  List<RoomFloor> _floorsWithDeleted(
+    List<RoomFloor> floors,
+    List<RoomCard> recentlyDeletedRooms,
+  ) {
+    if (recentlyDeletedRooms.isEmpty) return floors;
+
+    final deletedById = {
+      for (final room in recentlyDeletedRooms) room.roomId: room,
+    };
+    final merged = <RoomFloor>[];
+
+    for (final floor in floors) {
+      final rooms = <RoomCard>[];
+      for (final room in floor.rooms) {
+        final deletedRoom = deletedById.remove(room.roomId);
+        rooms.add(deletedRoom ?? room);
+      }
+      merged.add(RoomFloor(floorNumber: floor.floorNumber, rooms: rooms));
+    }
+
+    if (deletedById.isNotEmpty) {
+      final fallbackFloor = floors.isEmpty
+          ? 1
+          : floors
+                .map((floor) => floor.floorNumber)
+                .reduce((a, b) => a > b ? a : b);
+      merged.add(
+        RoomFloor(
+          floorNumber: fallbackFloor,
+          rooms: deletedById.values.toList()
+            ..sort((a, b) => a.roomName.compareTo(b.roomName)),
+        ),
+      );
+    }
+
+    return merged;
   }
 
   Future<void> _openRoomForm(
@@ -197,6 +255,18 @@ class _PropertyDetailScreenState extends ConsumerState<PropertyDetailScreen> {
           .createRoomMultipart(widget.propertyId, request),
     );
     ref.invalidate(propertyRoomsProvider(widget.propertyId));
+  }
+
+  Future<void> _restoreRoom(RoomCard room) async {
+    await _runAction(
+      context,
+      () => ref
+          .read(roomRepositoryProvider)
+          .restoreRoom(widget.propertyId, room.roomId),
+    );
+    forgetDeletedRoom(ref, widget.propertyId, room.roomId);
+    ref.invalidate(propertyRoomsProvider(widget.propertyId));
+    ref.invalidate(roomsProvider(widget.propertyId));
   }
 
   Future<void> _runAction(
@@ -354,10 +424,15 @@ class _StatsGrid extends StatelessWidget {
 }
 
 class _FloorSection extends StatelessWidget {
-  const _FloorSection({required this.propertyId, required this.floor});
+  const _FloorSection({
+    required this.propertyId,
+    required this.floor,
+    required this.onRestore,
+  });
 
   final int propertyId;
   final RoomFloor floor;
+  final ValueChanged<RoomCard> onRestore;
 
   @override
   Widget build(BuildContext context) {
@@ -376,9 +451,12 @@ class _FloorSection extends StatelessWidget {
             for (final room in floor.rooms) ...[
               _RoomCard(
                 room: room,
-                onTap: () => context.go(
-                  '/app/properties/$propertyId/rooms/${room.roomId}',
-                ),
+                onTap: room.isDeleted
+                    ? null
+                    : () => context.go(
+                        '/app/properties/$propertyId/rooms/${room.roomId}',
+                      ),
+                onRestore: room.isDeleted ? () => onRestore(room) : null,
               ),
               const SizedBox(height: 8),
             ],
@@ -390,10 +468,11 @@ class _FloorSection extends StatelessWidget {
 }
 
 class _RoomCard extends StatelessWidget {
-  const _RoomCard({required this.room, required this.onTap});
+  const _RoomCard({required this.room, required this.onTap, this.onRestore});
 
   final RoomCard room;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final VoidCallback? onRestore;
 
   @override
   Widget build(BuildContext context) {
@@ -453,7 +532,14 @@ class _RoomCard extends StatelessWidget {
                 const SizedBox(width: 4),
                 Text('${room.rentPrice.toStringAsFixed(0)} VND'),
                 const Spacer(),
-                const Icon(Icons.chevron_right),
+                if (onRestore == null)
+                  const Icon(Icons.chevron_right)
+                else
+                  OutlinedButton.icon(
+                    onPressed: onRestore,
+                    icon: const Icon(Icons.restore_outlined),
+                    label: const Text('Khôi phục'),
+                  ),
               ],
             ),
           ],
@@ -463,4 +549,4 @@ class _RoomCard extends StatelessWidget {
   }
 }
 
-enum PropertyRoomFilter { all, available, occupied, maintenance }
+enum PropertyRoomFilter { all, available, occupied, maintenance, deleted }

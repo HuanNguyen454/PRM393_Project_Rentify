@@ -23,10 +23,7 @@ abstract class PropertyRepository {
     int feeSettingId,
     PropertyFeeSettingRequest request,
   );
-  Future<Map<String, dynamic>> deleteFeeSetting(
-    int propertyId,
-    int feeSettingId,
-  );
+  Future<void> deleteFeeSetting(int propertyId, int feeSettingId);
 }
 
 class ApiPropertyRepository implements PropertyRepository {
@@ -114,11 +111,8 @@ class ApiPropertyRepository implements PropertyRepository {
   }
 
   @override
-  Future<Map<String, dynamic>> deleteFeeSetting(
-    int propertyId,
-    int feeSettingId,
-  ) {
-    return _apiClient.delete<Map<String, dynamic>>(
+  Future<void> deleteFeeSetting(int propertyId, int feeSettingId) {
+    return _apiClient.deleteVoid(
       'api/properties/$propertyId/fee-settings/$feeSettingId',
     );
   }

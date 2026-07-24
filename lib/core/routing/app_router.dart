@@ -27,6 +27,8 @@ import '../../features/properties/views/properties_screen.dart';
 import '../../features/rooms/views/room_configure_screen.dart';
 import '../../features/rooms/views/room_detail_screen.dart';
 import '../../features/rooms/views/rooms_screen.dart';
+import '../../features/tenants/views/tenant_detail_screen.dart';
+import '../../features/tenants/views/tenant_edit_screen.dart';
 import '../../features/tenants/views/tenants_screen.dart';
 import '../../features/maintenance/views/maintenance_create_screen.dart';
 import '../../features/maintenance/views/maintenance_detail_screen.dart';
@@ -114,6 +116,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/app/tenants',
             builder: (_, _) => const TenantsScreen(),
+          ),
+          GoRoute(
+            path: '/app/tenants/:tenantId',
+            builder: (_, state) => TenantDetailScreen(
+              tenantId: int.parse(state.pathParameters['tenantId']!),
+            ),
+          ),
+          GoRoute(
+            path: '/app/tenants/:tenantId/edit',
+            builder: (_, state) => TenantEditScreen(
+              tenantId: int.parse(state.pathParameters['tenantId']!),
+            ),
           ),
           GoRoute(
             path: '/app/contracts',

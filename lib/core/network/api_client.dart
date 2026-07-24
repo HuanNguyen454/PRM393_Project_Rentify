@@ -88,6 +88,10 @@ class ApiClient {
     return _send(() => _dio.delete<T>(path));
   }
 
+  Future<void> deleteVoid(String path) async {
+    await _sendVoid(() => _dio.delete<void>(path));
+  }
+
   Future<T> _send<T>(Future<Response<T>> Function() request) async {
     try {
       final response = await request();
@@ -98,6 +102,19 @@ class ApiClient {
           _extractMessage(responseData) ??
           error.message ??
           'Không thể kết nối đến API.';
+      throw AppException(message, statusCode: error.response?.statusCode);
+    }
+  }
+
+  Future<void> _sendVoid(Future<Response<void>> Function() request) async {
+    try {
+      await request();
+    } on DioException catch (error) {
+      final responseData = error.response?.data;
+      final message =
+          _extractMessage(responseData) ??
+          error.message ??
+          'KhÃ´ng thá»ƒ káº¿t ná»‘i Ä‘áº¿n API.';
       throw AppException(message, statusCode: error.response?.statusCode);
     }
   }

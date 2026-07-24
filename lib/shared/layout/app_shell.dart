@@ -5,70 +5,36 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/providers/auth_provider.dart';
 
 class AppShell extends ConsumerWidget {
-  const AppShell({
-    super.key,
-    required this.child,
-    required this.location,
-  });
+  const AppShell({super.key, required this.child, required this.location});
 
   final Widget child;
   final String location;
 
   static const mainDestinations = [
-    AppDestination(
-      'Dashboard',
-      Icons.dashboard_outlined,
-      '/app/dashboard',
-    ),
-    AppDestination(
-      'Khu trọ',
-      Icons.apartment_outlined,
-      '/app/properties',
-    ),
-    AppDestination(
-      'Hợp đồng',
-      Icons.description_outlined,
-      '/app/contracts',
-    ),
-    AppDestination(
-      'Hóa đơn',
-      Icons.receipt_long_outlined,
-      '/app/invoices',
-    ),
+    AppDestination('Dashboard', Icons.dashboard_outlined, '/app/dashboard'),
+    AppDestination('Khu trọ', Icons.apartment_outlined, '/app/properties'),
+    AppDestination('Khách thuê', Icons.people_outline, '/app/tenants'),
+    AppDestination('Hợp đồng', Icons.description_outlined, '/app/contracts'),
+    AppDestination('Hóa đơn', Icons.receipt_long_outlined, '/app/invoices'),
   ];
 
   static const moreDestinations = [
-    AppDestination(
-      'Trợ lý AI',
-      Icons.smart_toy_outlined,
-      '/app/chat',
-    ),
+    AppDestination('Trợ lý AI', Icons.smart_toy_outlined, '/app/chat'),
     AppDestination(
       'Sửa chữa',
       Icons.home_repair_service_outlined,
       '/app/maintenance',
     ),
-    AppDestination(
-      'Thanh toán',
-      Icons.payments_outlined,
-      '/app/payments',
-    ),
+    AppDestination('Thanh toán', Icons.payments_outlined, '/app/payments'),
     AppDestination(
       'Thông báo',
       Icons.notifications_outlined,
       '/app/notifications',
     ),
-    AppDestination(
-      'Hồ sơ',
-      Icons.person_outline,
-      '/app/profile',
-    ),
+    AppDestination('Hồ sơ', Icons.person_outline, '/app/profile'),
   ];
 
-  static const allDestinations = [
-    ...mainDestinations,
-    ...moreDestinations,
-  ];
+  static const allDestinations = [...mainDestinations, ...moreDestinations];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -76,16 +42,10 @@ class AppShell extends ConsumerWidget {
     final title = _titleForLocation(location);
 
     if (isWide) {
-      return _buildWideLayout(
-        context: context,
-        title: title,
-      );
+      return _buildWideLayout(context: context, title: title);
     }
 
-    return _buildMobileLayout(
-      context: context,
-      title: title,
-    );
+    return _buildMobileLayout(context: context, title: title);
   }
 
   Widget _buildWideLayout({
@@ -101,6 +61,7 @@ class AppShell extends ConsumerWidget {
           NavigationRail(
             selectedIndex: selectedIndex,
             labelType: NavigationRailLabelType.all,
+            scrollable: true,
             onDestinationSelected: (index) {
               context.go(allDestinations[index].path);
             },
@@ -145,9 +106,7 @@ class AppShell extends ConsumerWidget {
           for (final destination in mainDestinations)
             NavigationDestination(
               icon: Icon(destination.icon),
-              selectedIcon: Icon(
-                destination.selectedIcon ?? destination.icon,
-              ),
+              selectedIcon: Icon(destination.selectedIcon ?? destination.icon),
               label: destination.label,
             ),
           const NavigationDestination(
@@ -162,7 +121,7 @@ class AppShell extends ConsumerWidget {
 
   int _wideSelectedIndex(String currentLocation) {
     final index = allDestinations.indexWhere(
-          (destination) => currentLocation.startsWith(destination.path),
+      (destination) => currentLocation.startsWith(destination.path),
     );
 
     return index < 0 ? 0 : index;
@@ -170,7 +129,7 @@ class AppShell extends ConsumerWidget {
 
   int _mobileSelectedIndex(String currentLocation) {
     final mainIndex = mainDestinations.indexWhere(
-          (destination) => currentLocation.startsWith(destination.path),
+      (destination) => currentLocation.startsWith(destination.path),
     );
 
     if (mainIndex >= 0) {
@@ -178,11 +137,11 @@ class AppShell extends ConsumerWidget {
     }
 
     final isMoreDestination = moreDestinations.any(
-          (destination) => currentLocation.startsWith(destination.path),
+      (destination) => currentLocation.startsWith(destination.path),
     );
 
     if (isMoreDestination) {
-      return 4;
+      return mainDestinations.length;
     }
 
     return 0;
@@ -190,7 +149,7 @@ class AppShell extends ConsumerWidget {
 
   String _titleForLocation(String currentLocation) {
     final index = allDestinations.indexWhere(
-          (destination) => currentLocation.startsWith(destination.path),
+      (destination) => currentLocation.startsWith(destination.path),
     );
 
     if (index < 0) {
@@ -269,27 +228,19 @@ class _MoreMenuItem extends StatelessWidget {
           ),
         ),
         trailing: isSelected
-            ? Icon(
-          Icons.check,
-          color: theme.colorScheme.primary,
-        )
+            ? Icon(Icons.check, color: theme.colorScheme.primary)
             : const Icon(Icons.chevron_right),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         tileColor: isSelected
-            ? theme.colorScheme.primaryContainer.withOpacity(0.45)
+            ? theme.colorScheme.primaryContainer.withValues(alpha: 0.45)
             : null,
       ),
     );
   }
 }
 
-class _AppShellBar extends ConsumerWidget
-    implements PreferredSizeWidget {
-  const _AppShellBar({
-    required this.title,
-  });
+class _AppShellBar extends ConsumerWidget implements PreferredSizeWidget {
+  const _AppShellBar({required this.title});
 
   final String title;
 
@@ -327,12 +278,7 @@ class _AppShellBar extends ConsumerWidget
 }
 
 class AppDestination {
-  const AppDestination(
-      this.label,
-      this.icon,
-      this.path, {
-        this.selectedIcon,
-      });
+  const AppDestination(this.label, this.icon, this.path, {this.selectedIcon});
 
   final String label;
   final IconData icon;
